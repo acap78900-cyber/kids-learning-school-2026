@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kids Learning Adventure - 50 Levels</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Gaya Khusus & Animasi Mesra Kanak-kanak */
+        * {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 50%, #fdfbfb 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Butang 3D Ceria */
+        .btn-3d {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.18), 0 10px 15px rgba(0,0,0,0.1);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.18), 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-3d:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Animasi Terapung untuk Maskot & Awan */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            75% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            50% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+        }
+        .level-current {
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* Skrol lancar untuk peta 50 level */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #60a5fa;
+            border-radius: 10px;
+        }
+
+        /* Gaya Kad Memori / Padanan */
+        .card-flip {
+            transition: transform 0.35s, background-color 0.2s;
+        }
+        .card-selected {
+            outline: 4px solid #f59e0b;
+            transform: scale(1.05);
+            background-color: #fef3c7 !important;
+        }
+        .card-matched {
+            background-color: #bbf7d0 !important;
+            border-color: #22c55e !important;
+            opacity: 0.75;
+            transform: scale(0.95);
+        }
+
+        /* Gaya Drag & Drop / Seret & Lepas Mesra Sentuhan */
+        .draggable-chip {
+            touch-action: none;
+            cursor: grab;
+        }
+        .draggable-chip:active {
+            cursor: grabbing;
+        }
+        .drop-zone-active {
+            border-color: #0284c7 !important;
+            background-color: #e0f2fe !important;
+            transform: scale(1.03);
+        }
+
+        /* Kanvas Konfeti */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Kanvas untuk kesan konfeti apabila menang -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- BAR NAVIGASI ATAS (HEADER) -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md shadow-md border-b-4 border-sky-200 px-3 py-2 sm:px-6">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Logo / Butang Utama -->
+            <button onclick="navigateTo('home')" class="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-3 py-1.5 rounded-2xl btn-3d text-sm sm:text-base">
+                <span class="text-xl sm:text-2xl">🦁</span>
+                <span data-i18n="appTitle" class="hidden xs:inline">Kembara Ilmu</span>
+            </button>
+
+            <!-- Statistik Bintang & Skor -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-yellow-100 border-2 border-yellow-400 px-3 py-1 rounded-2xl shadow-inner">
+                    <span class="text-lg sm:text-xl">⭐</span>
+                    <span id="header-stars" class="font-bold text-yellow-800 text-sm sm:text-base">0</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-purple-100 border-2 border-purple-400 px-3 py-1 rounded-2xl shadow-inner">
+                    <span class="text-lg sm:text-xl">🏆</span>
+                    <span id="header-score" class="font-bold text-purple-800 text-sm sm:text-base">0</span>
+                </div>
+            </div>
+
+            <!-- Pemilih Bahasa & Kawalan Bunyi -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <select id="lang-selector" onchange="changeLanguage(this.value)" aria-label="Pilih Bahasa" class="bg-sky-100 border-2 border-sky-400 text-sky-900 font-bold text-xs sm:text-sm rounded-xl px-2 py-1.5 cursor-pointer focus:outline-none">
+                    <option value="ms">🇲🇾 BM</option>
+                    <option value="en">🇬🇧 EN</option>
+                    <option value="zh">🇨🇳 中文</option>
+                    <option value="ta">🇮🇳 தமிழ்</option>
+                </select>
+
+                <button id="btn-sound" onclick="toggleSound()" class="bg-emerald-100 border-2 border-emerald-400 text-emerald-800 p-1.5 sm:p-2 rounded-xl btn-3d text-base sm:text-lg" title="Bunyi / Sound">
+                    🔊
+                </button>
+
+                <button id="btn-music" onclick="toggleMusic()" class="bg-violet-100 border-2 border-violet-400 text-violet-800 p-1.5 sm:p-2 rounded-xl btn-3d text-base sm:text-lg" title="Muzik Latar / Music">
+                    🎵
+                </button>
+
+                <button onclick="navigateTo('progress')" class="bg-pink-100 border-2 border-pink-400 text-pink-800 px-2.5 py-1.5 rounded-xl btn-3d text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span>🎖️</span>
+                    <span class="hidden md:inline" data-i18n="navBadges">Lencana</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KANDUNGAN UTAMA (SPA VIEWS) -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-3 sm:p-6 flex flex-col justify-center">
+
+        <!-- 1. SKRIN UTAMA (HOME SCREEN) -->
+        <section id="view-home" class="view-section text-center space-y-6 animate-pop">
+            <!-- Maskot Comel & Ucapan -->
+            <div class="bg-white/85 backdrop-blur-sm rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-white relative overflow-hidden">
+                <div class="absolute -top-6 -left-6 text-6xl opacity-20">☁️</div>
+                <div class="absolute top-4 right-6 text-5xl opacity-20">🌈</div>
+
+                <div class="inline-block text-7xl sm:text-8xl mb-3 animate-float drop-shadow-md">🦁</div>
+                <h1 data-i18n="welcomeTitle" class="text-3xl sm:text-5xl font-bold text-sky-600 drop-shadow-sm mb-2">
+                    Kembara Belajar Ceria!
+                </h1>
+                <p data-i18n="welcomeSubtitle" class="text-base sm:text-xl text-slate-600 font-medium max-w-xl mx-auto">
+                    Jom bermain sambil belajar 50 tahap mencabar bersama Leo si Singa Bijak!
+                </p>
+
+                <!-- Butang Tindakan Utama -->
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button onclick="navigateTo('map')" class="w-full sm:w-auto bg-gradient-to-b from-green-400 to-green-600 text-white text-xl sm:text-2xl font-bold px-8 py-4 rounded-3xl btn-3d flex items-center justify-center gap-3">
+                        <span>🚀</span>
+                        <span data-i18n="btnPlay50">Mula 50 Tahap</span>
+                    </button>
+
+                    <button onclick="navigateTo('topics')" class="w-full sm:w-auto bg-gradient-to-b from-amber-400 to-orange-500 text-white text-lg sm:text-xl font-bold px-7 py-4 rounded-3xl btn-3d flex items-center justify-center gap-3">
+                        <span>📚</span>
+                        <span data-i18n="btnFreeTopics">Pilih Topik Bebas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kad Ringkasan Topik -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                <div onclick="startTopicMode('math')" class="bg-blue-100 hover:bg-blue-200 border-b-4 border-blue-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🔢</div>
+                    <div data-i18n="topicMath" class="font-bold text-blue-900 text-sm">Matematik</div>
+                </div>
+                <div onclick="startTopicMode('lang')" class="bg-rose-100 hover:bg-rose-200 border-b-4 border-rose-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🔤</div>
+                    <div data-i18n="topicLang" class="font-bold text-rose-900 text-sm">Bahasa</div>
+                </div>
+                <div onclick="startTopicMode('science')" class="bg-emerald-100 hover:bg-emerald-200 border-b-4 border-emerald-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🔬</div>
+                    <div data-i18n="topicScience" class="font-bold text-emerald-900 text-sm">Sains</div>
+                </div>
+                <div onclick="startTopicMode('animals')" class="bg-amber-100 hover:bg-amber-200 border-b-4 border-amber-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🐼</div>
+                    <div data-i18n="topicAnimals" class="font-bold text-amber-900 text-sm">Haiwan</div>
+                </div>
+                <div onclick="startTopicMode('history')" class="bg-purple-100 hover:bg-purple-200 border-b-4 border-purple-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🏰</div>
+                    <div data-i18n="topicHistory" class="font-bold text-purple-900 text-sm">Sejarah</div>
+                </div>
+                <div onclick="startTopicMode('gk')" class="bg-cyan-100 hover:bg-cyan-200 border-b-4 border-cyan-400 p-3 rounded-2xl cursor-pointer transition transform hover:-translate-y-1">
+                    <div class="text-3xl mb-1">🌍</div>
+                    <div data-i18n="topicGK" class="font-bold text-cyan-900 text-sm">Pengetahuan Am</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. SKRIN PETA 50 TAHAP (50 PROGRESSIVE LEVELS MAP) -->
+        <section id="view-map" class="view-section hidden space-y-4 animate-pop">
+            <div class="bg-white/90 rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-sky-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 data-i18n="mapTitle" class="text-2xl sm:text-3xl font-bold text-sky-700">Peta Pengembaraan (50 Tahap)</h2>
+                        <p data-i18n="mapSubtitle" class="text-sm text-slate-600">Selesaikan setiap tahap untuk membuka kunci tahap seterusnya!</p>
+                    </div>
+                    <div class="bg-sky-100 px-4 py-2 rounded-2xl font-bold text-sky-800 text-sm sm:text-base">
+                        <span data-i18n="progressLabel">Kemajuan:</span> <span id="map-progress-text">1 / 50</span>
+                    </div>
+                </div>
+
+                <!-- Penunjuk Zon Kesukaran -->
+                <div class="flex flex-wrap gap-2 mb-4 text-xs font-bold">
+                    <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full">🌱 1-15: Mudah (Asas)</span>
+                    <span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full">🌟 16-35: Sederhana (Cabaran)</span>
+                    <span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-full">🔥 36-50: Juara (Pintar)</span>
+                </div>
+
+                <!-- Grid 50 Tahap -->
+                <div id="levels-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2.5 sm:gap-3 max-h-[58vh] overflow-y-auto p-2 custom-scroll">
+                    <!-- Dijana secara dinamik oleh JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SKRIN PILIHAN TOPIK BEBAS (TOPIC PRACTICE MODE) -->
+        <section id="view-topics" class="view-section hidden space-y-4 animate-pop">
+            <div class="bg-white/90 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-amber-200">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 data-i18n="topicsTitle" class="text-2xl sm:text-3xl font-bold text-amber-600">Pilih Topik Kegemaran</h2>
+                        <p data-i18n="topicsSubtitle" class="text-sm sm:text-base text-slate-600">Latih kemahiran mengikut subjek pilihan anda!</p>
+                    </div>
+                    <button onclick="navigateTo('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-2xl btn-3d text-sm">
+                        ⬅️ <span data-i18n="btnBack">Kembali</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Kad Topik -->
+                    <button onclick="startTopicMode('math')" class="bg-gradient-to-br from-blue-400 to-blue-600 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🔢</span>
+                        <div>
+                            <h3 data-i18n="topicMath" class="text-xl font-bold">Matematik</h3>
+                            <p data-i18n="descMath" class="text-xs text-blue-100">Kira-kira, tambah, tolak & bentuk</p>
+                        </div>
+                    </button>
+
+                    <button onclick="startTopicMode('lang')" class="bg-gradient-to-br from-rose-400 to-rose-600 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🔤</span>
+                        <div>
+                            <h3 data-i18n="topicLang" class="text-xl font-bold">Bahasa</h3>
+                            <p data-i18n="descLang" class="text-xs text-rose-100">Perkataan, huruf & kosa kata</p>
+                        </div>
+                    </button>
+
+                    <button onclick="startTopicMode('science')" class="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🔬</span>
+                        <div>
+                            <h3 data-i18n="topicScience" class="text-xl font-bold">Sains</h3>
+                            <p data-i18n="descScience" class="text-xs text-emerald-100">Alam sekitar, tumbuhan & planet</p>
+                        </div>
+                    </button>
+
+                    <button onclick="startTopicMode('animals')" class="bg-gradient-to-br from-amber-400 to-orange-500 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🐼</span>
+                        <div>
+                            <h3 data-i18n="topicAnimals" class="text-xl font-bold">Haiwan</h3>
+                            <p data-i18n="descAnimals" class="text-xs text-amber-100">Kenali haiwan, bunyi & habitat</p>
+                        </div>
+                    </button>
+
+                    <button onclick="startTopicMode('history')" class="bg-gradient-to-br from-purple-400 to-purple-600 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🏰</span>
+                        <div>
+                            <h3 data-i18n="topicHistory" class="text-xl font-bold">Sejarah & Budaya</h3>
+                            <p data-i18n="descHistory" class="text-xs text-purple-100">Warisan dunia, tokoh & ciptaan</p>
+                        </div>
+                    </button>
+
+                    <button onclick="startTopicMode('gk')" class="bg-gradient-to-br from-cyan-400 to-teal-600 text-white p-5 rounded-3xl btn-3d text-left flex items-center gap-4">
+                        <span class="text-5xl bg-white/20 p-3 rounded-2xl">🌍</span>
+                        <div>
+                            <h3 data-i18n="topicGK" class="text-xl font-bold">Pengetahuan Am</h3>
+                            <p data-i18n="descGK" class="text-xs text-cyan-100">Warna, masa, pekerjaan & bendera</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. SKRIN PERMAINAN INTERAKTIF (GAMEPLAY ARENA) -->
+        <section id="view-game" class="view-section hidden animate-pop">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border-4 border-indigo-200 max-w-3xl mx-auto">
+                <!-- Bar Atas Permainan -->
+                <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b-2 border-slate-100">
+                    <button onclick="exitGame()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-1.5 rounded-xl btn-3d text-sm">
+                        ✖️ <span data-i18n="btnQuit">Keluar</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <span id="game-badge-topic" class="bg-indigo-100 text-indigo-800 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
+                            Matematik
+                        </span>
+                        <span id="game-badge-level" class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
+                            Level 1
+                        </span>
+                    </div>
+
+                    <!-- Nyawa / Hati -->
+                    <div id="game-hearts" class="flex items-center gap-1 text-lg sm:text-xl">
+                        ❤️❤️❤️
+                    </div>
+                </div>
+
+                <!-- Bar Kemajuan Soalan dalam Level -->
+                <div class="w-full bg-slate-200 h-4 rounded-full overflow-hidden mb-5 p-0.5">
+                    <div id="game-progress-bar" class="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Kawasan Karakter & Arahan -->
+                <div class="flex items-center gap-3 bg-sky-50 border-2 border-sky-200 p-3 sm:p-4 rounded-2xl mb-5">
+                    <div id="game-mascot" class="text-4xl sm:text-5xl animate-float">🦁</div>
+                    <div class="flex-grow">
+                        <div id="game-type-label" class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-0.5">KUIZ PINTAR</div>
+                        <h3 id="game-question-text" class="text-lg sm:text-2xl font-bold text-slate-800 leading-snug">
+                            Soalan akan dipaparkan di sini...
+                        </h3>
+                    </div>
+                    <button onclick="speakCurrentQuestion()" class="bg-sky-200 hover:bg-sky-300 text-sky-800 p-2.5 rounded-2xl btn-3d text-xl" title="Dengar Soalan">
+                        🗣️
+                    </button>
+                </div>
+
+                <!-- KAWASAN INTERAKTIF DINAMIK (Kuiz / Padanan / Susun / Mini-Game) -->
+                <div id="game-interactive-area" class="min-h-[240px] flex flex-col justify-center">
+                    <!-- Dijana secara dinamik oleh enjin permainan -->
+                </div>
+
+                <!-- Maklum Balas Segera (Feedback Banner) -->
+                <div id="game-feedback" class="hidden mt-4 p-3 rounded-2xl text-center font-bold text-lg animate-pop"></div>
+            </div>
+        </section>
+
+        <!-- 5. SKRIN PENCAPAIAN & LENCANA (PROGRESS & REWARDS) -->
+        <section id="view-progress" class="view-section hidden space-y-5 animate-pop">
+            <div class="bg-white/90 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-pink-200">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 data-i18n="progressTitle" class="text-2xl sm:text-3xl font-bold text-pink-600">Rekod Pencapaian & Lencana</h2>
+                        <p data-i18n="progressSubtitle" class="text-sm text-slate-600">Lihat bintang, markah dan koleksi trofi hebat anda!</p>
+                    </div>
+                    <button onclick="navigateTo('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-2xl btn-3d text-sm">
+                        ⬅️ <span data-i18n="btnBack">Kembali</span>
+                    </button>
+                </div>
+
+                <!-- Statistik Utama -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-yellow-50 border-2 border-yellow-300 p-4 rounded-2xl text-center">
+                        <div class="text-3xl mb-1">⭐</div>
+                        <div id="stat-total-stars" class="text-2xl font-bold text-yellow-700">0 / 150</div>
+                        <div data-i18n="statStars" class="text-xs font-bold text-slate-500">Jumlah Bintang</div>
+                    </div>
+                    <div class="bg-green-50 border-2 border-green-300 p-4 rounded-2xl text-center">
+                        <div class="text-3xl mb-1">🚩</div>
+                        <div id="stat-levels-done" class="text-2xl font-bold text-green-700">0 / 50</div>
+                        <div data-i18n="statLevels" class="text-xs font-bold text-slate-500">Tahap Selesai</div>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-300 p-4 rounded-2xl text-center">
+                        <div class="text-3xl mb-1">🏆</div>
+                        <div id="stat-total-score" class="text-2xl font-bold text-purple-700">0</div>
+                        <div data-i18n="statScore" class="text-xs font-bold text-slate-500">Jumlah Markah</div>
+                    </div>
+                    <div class="bg-sky-50 border-2 border-sky-300 p-4 rounded-2xl text-center">
+                        <div class="text-3xl mb-1">🎖️</div>
+                        <div id="stat-badges-count" class="text-2xl font-bold text-sky-700">0 / 8</div>
+                        <div data-i18n="statBadges" class="text-xs font-bold text-slate-500">Lencana Dibuka</div>
+                    </div>
+                </div>
+
+                <!-- Perkembangan Pembelajaran Mengikut Subjek -->
+                <h3 data-i18n="subjectProgressTitle" class="text-xl font-bold text-slate-700 mb-3">Perkembangan Mengikut Subjek</h3>
+                <div id="subject-progress-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+                    <!-- Dijana oleh JS -->
+                </div>
+
+                <!-- Koleksi Lencana (Badges) -->
+                <h3 data-i18n="badgesCollectionTitle" class="text-xl font-bold text-slate-700 mb-3">Koleksi Lencana Istimewa</h3>
+                <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <!-- Dijana oleh JS -->
+                </div>
+
+                <!-- Butang Reset Kemajuan (dengan pengesahan dalam aplikasi, tanpa confirm()) -->
+                <div class="border-t-2 border-slate-100 pt-4 flex justify-end">
+                    <button id="btn-reset-prompt" onclick="showResetConfirm()" class="text-xs text-rose-500 hover:text-rose-700 font-bold underline">
+                        🔄 <span data-i18n="btnReset">Set Semula Kemajuan</span>
+                    </button>
+                    <div id="reset-confirm-box" class="hidden flex items-center gap-2 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-300">
+                        <span data-i18n="resetConfirmText" class="text-xs font-bold text-rose-800">Pasti mahu padam semua rekod?</span>
+                        <button onclick="executeResetProgress()" class="bg-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg">Ya</button>
+                        <button onclick="hideResetConfirm()" class="bg-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg">Batal</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL TAMAT TAHAP (LEVEL COMPLETE / GAME OVER MODAL) -->
+    <div id="modal-result" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-4 border-amber-300 animate-pop">
+            <div id="modal-emoji" class="text-7xl mb-2 animate-float">🎉</div>
+            <h2 id="modal-title" class="text-3xl font-bold text-sky-600 mb-1">Tahniah!</h2>
+            <p id="modal-subtitle" class="text-slate-600 font-medium mb-4">Anda berjaya menamatkan tahap ini!</p>
+
+            <!-- Paparan Bintang -->
+            <div id="modal-stars" class="flex justify-center gap-2 text-5xl my-4">
+                ⭐⭐⭐
+            </div>
+
+            <!-- Ganjaran Markah & Lencana Baru -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-5">
+                <div class="text-sm font-bold text-amber-800">
+                    +<span id="modal-points">100</span> <span data-i18n="pointsLabel">Markah!</span>
+                </div>
+                <div id="modal-new-badge" class="hidden mt-2 bg-purple-100 text-purple-800 text-xs font-bold py-1.5 px-3 rounded-xl">
+                    🎖️ Lencana Baru Dibuka!
+                </div>
+            </div>
+
+            <!-- Butang Modal -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="closeModalAndMap()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-3 rounded-2xl btn-3d">
+                    🗺️ <span data-i18n="btnMap">Peta Tahap</span>
+                </button>
+                <button id="modal-btn-next" onclick="playNextLevel()" class="bg-gradient-to-b from-green-400 to-green-600 text-white font-bold px-6 py-3 rounded-2xl btn-3d">
+                    ▶️ <span data-i18n="btnNextLevel">Tahap Seterusnya</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKRIP ENJIN PERMAINAN LENGKAP -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. SISTEM AUDIO SINTETIK (WEB AUDIO API) - TIADA URL LUARAN DIPERLUKAN
+         * ============================================================================
+         */
+        const AudioEngine = {
+            ctx: null,
+            enabled: true,
+            musicEnabled: false,
+            musicTimer: null,
+            noteStep: 0,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            playTone(freq, type, duration, delay = 0, vol = 0.25) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {
+                    // Abaikan ralat audio jika pelayar menyekat
+                }
+            },
+
+            startBgMusic() {
+                if (this.musicTimer) clearInterval(this.musicTimer);
+                // Melodi ceria pentatonik mesra kanak-kanak
+                const melody = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00,
+                                440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 440.00, 523.25];
+                this.musicTimer = setInterval(() => {
+                    if (!this.musicEnabled || !this.enabled) return;
+                    const freq = melody[this.noteStep % melody.length];
+                    this.playTone(freq, 'sine', 0.28, 0, 0.06);
+                    this.noteStep++;
+                }, 420);
+            },
+
+            stopBgMusic() {
+                if (this.musicTimer) {
+                    clearInterval(this.musicTimer);
+                    this.musicTimer = null;
+                }
+            },
+
+            click() {
+                this.playTone(520, 'sine', 0.08, 0, 0.15);
+            },
+
+            correct() {
+                this.playTone(523.25, 'triangle', 0.15, 0, 0.25);   // C5
+                this.playTone(659.25, 'triangle', 0.15, 0.1, 0.25); // E5
+                this.playTone(783.99, 'triangle', 0.25, 0.2, 0.3);  // G5
+            },
+
+            wrong() {
+                this.playTone(220, 'sawtooth', 0.2, 0, 0.2);
+                this.playTone(185, 'sawtooth', 0.25, 0.15, 0.2);
+            },
+
+            win() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'triangle', 0.25, i * 0.12, 0.3);
+                });
+            }
+        };
+
+        function toggleSound() {
+            AudioEngine.enabled = !AudioEngine.enabled;
+            const btn = document.getElementById('btn-sound');
+            btn.textContent = AudioEngine.enabled ? '🔊' : '🔇';
+            if (AudioEngine.enabled) AudioEngine.click();
+        }
+
+        function toggleMusic() {
+            AudioEngine.musicEnabled = !AudioEngine.musicEnabled;
+            const btn = document.getElementById('btn-music');
+            btn.textContent = AudioEngine.musicEnabled ? '🎶' : '🎵';
+            btn.classList.toggle('bg-violet-300', AudioEngine.musicEnabled);
+            if (AudioEngine.musicEnabled) {
+                AudioEngine.init();
+                AudioEngine.startBgMusic();
+            } else {
+                AudioEngine.stopBgMusic();
+            }
+        }
+
+        // Fungsi bacaan teks suara (Text-to-Speech pelayar) untuk membantu kanak-kanak membaca
+        function speakText(text) {
+            if (!AudioEngine.enabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                // Bersihkan emoji sebelum dibaca
+                const cleanText = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+                const utter = new SpeechSynthesisUtterance(cleanText);
+                const langMap = { ms: 'ms-MY', en: 'en-US', zh: 'zh-CN', ta: 'ta-IN' };
+                utter.lang = langMap[GameState.lang] || 'en-US';
+                utter.rate = 0.92;
+                utter.pitch = 1.15;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        /**
+         * ============================================================================
+         * 2. KAMUS MULTIBAHASA (BM, ENGLISH, MANDARIN, TAMIL)
+         * ============================================================================
+         */
+        const I18N = {
+            ms: {
+                appTitle: "Kembara Ilmu",
+                navBadges: "Lencana",
+                welcomeTitle: "Kembara Belajar Ceria!",
+                welcomeSubtitle: "Jom bermain sambil belajar 50 tahap mencabar bersama Leo si Singa Bijak!",
+                btnPlay50: "Mula 50 Tahap",
+                btnFreeTopics: "Pilih Topik Bebas",
+                topicMath: "Matematik",
+                topicLang: "Bahasa",
+                topicScience: "Sains",
+                topicAnimals: "Haiwan",
+                topicHistory: "Sejarah",
+                topicGK: "Pengetahuan Am",
+                descMath: "Kira-kira, tambah, tolak & bentuk",
+                descLang: "Perkataan, huruf & kosa kata",
+                descScience: "Alam sekitar, tumbuhan & planet",
+                descAnimals: "Kenali haiwan, bunyi & habitat",
+                descHistory: "Warisan dunia, tokoh & ciptaan",
+                descGK: "Warna, masa, pekerjaan & bendera",
+                mapTitle: "Peta Pengembaraan (50 Tahap)",
+                mapSubtitle: "Selesaikan setiap tahap untuk membuka kunci tahap seterusnya!",
+                progressLabel: "Kemajuan:",
+                topicsTitle: "Pilih Topik Kegemaran",
+                topicsSubtitle: "Latih kemahiran mengikut subjek pilihan anda!",
+                btnBack: "Kembali",
+                btnQuit: "Keluar",
+                progressTitle: "Rekod Pencapaian & Lencana",
+                progressSubtitle: "Lihat bintang, markah dan koleksi trofi hebat anda!",
+                statStars: "Jumlah Bintang",
+                statLevels: "Tahap Selesai",
+                statScore: "Jumlah Markah",
+                statBadges: "Lencana Dibuka",
+                subjectProgressTitle: "Perkembangan Mengikut Subjek",
+                badgesCollectionTitle: "Koleksi Lencana Istimewa",
+                btnReset: "Set Semula Kemajuan",
+                resetConfirmText: "Pasti mahu padam semua rekod?",
+                pointsLabel: "Markah!",
+                btnMap: "Peta Tahap",
+                btnNextLevel: "Tahap Seterusnya",
+                btnRetry: "Cuba Lagi",
+                typeQuiz: "KUIZ PINTAR",
+                typeRiddle: "TEKA-TEKI BIJAK",
+                typeMatch: "PADANAN GAMBAR & KATA",
+                typeDrag: "SERET & LEPAS (DRAG & DROP)",
+                typeOrder: "SUSUN MENGIKUT URUTAN",
+                typeCatch: "MINI-GAME: TANGKAP JAWAPAN",
+                feedbackCorrect: "Hebat! Jawapan tepat! 🌟",
+                feedbackWrong: "Cuba lagi! Anda pasti boleh! 💪",
+                winTitle: "Tahniah! Hebat!",
+                winSub: "Anda berjaya menamatkan tahap ini!",
+                loseTitle: "Jangan Putus Asa!",
+                loseSub: "Jom cuba lagi untuk dapatkan bintang!",
+                matchInstruction: "Ketik dua kad yang sepadan!",
+                dragInstruction: "Seret (atau ketik) setiap gambar ke kotak perkataan yang betul!",
+                orderInstruction: "Ketik nombor mengikut urutan dari KECIL ke BESAR!",
+                orderInstructionDesc: "Ketik nombor mengikut urutan dari BESAR ke KECIL!"
+            },
+            en: {
+                appTitle: "Kids Adventure",
+                navBadges: "Badges",
+                welcomeTitle: "Fun Learning Adventure!",
+                welcomeSubtitle: "Play and learn through 50 exciting levels with Leo the Smart Lion!",
+                btnPlay50: "Play 50 Levels",
+                btnFreeTopics: "Choose Topics",
+                topicMath: "Mathematics",
+                topicLang: "Language",
+                topicScience: "Science",
+                topicAnimals: "Animals",
+                topicHistory: "History",
+                topicGK: "General Knowledge",
+                descMath: "Counting, addition, subtraction & shapes",
+                descLang: "Words, letters & vocabulary",
+                descScience: "Nature, plants & space planets",
+                descAnimals: "Discover animals, sounds & habitats",
+                descHistory: "World heritage, inventions & heroes",
+                descGK: "Colors, time, jobs & world flags",
+                mapTitle: "Adventure Map (50 Levels)",
+                mapSubtitle: "Complete each level to unlock the next challenge!",
+                progressLabel: "Progress:",
+                topicsTitle: "Pick Your Favorite Topic",
+                topicsSubtitle: "Practice skills by choosing any subject you love!",
+                btnBack: "Back",
+                btnQuit: "Quit",
+                progressTitle: "Achievements & Badges",
+                progressSubtitle: "Check your stars, scores, and awesome trophy collection!",
+                statStars: "Total Stars",
+                statLevels: "Levels Done",
+                statScore: "Total Score",
+                statBadges: "Badges Unlocked",
+                subjectProgressTitle: "Subject Learning Progress",
+                badgesCollectionTitle: "Special Badges Collection",
+                btnReset: "Reset Progress",
+                resetConfirmText: "Are you sure you want to reset?",
+                pointsLabel: "Points!",
+                btnMap: "Level Map",
+                btnNextLevel: "Next Level",
+                btnRetry: "Try Again",
+                typeQuiz: "SMART QUIZ",
+                typeRiddle: "BRAIN RIDDLE",
+                typeMatch: "MATCH PAIRS",
+                typeDrag: "DRAG & DROP",
+                typeOrder: "PUT IN ORDER",
+                typeCatch: "MINI-GAME: TAP THE TARGET",
+                feedbackCorrect: "Awesome! Correct answer! 🌟",
+                feedbackWrong: "Oops! Try again, you can do it! 💪",
+                winTitle: "Congratulations!",
+                winSub: "You completed this level!",
+                loseTitle: "Keep Trying!",
+                loseSub: "Let's try again to earn stars!",
+                matchInstruction: "Tap two matching cards!",
+                dragInstruction: "Drag (or tap) each picture into its matching word box!",
+                orderInstruction: "Tap the numbers from SMALLEST to LARGEST!",
+                orderInstructionDesc: "Tap the numbers from LARGEST to SMALLEST!"
+            },
+            zh: {
+                appTitle: "快乐学习大冒险",
+                navBadges: "徽章",
+                welcomeTitle: "趣味学习大冒险！",
+                welcomeSubtitle: "和小狮子利奥一起挑战50个有趣的关卡，边玩边学！",
+                btnPlay50: "开始50关挑战",
+                btnFreeTopics: "自由选择主题",
+                topicMath: "数学",
+                topicLang: "语言",
+                topicScience: "科学",
+                topicAnimals: "动物",
+                topicHistory: "历史",
+                topicGK: "常识",
+                descMath: "数数、加减法与形状",
+                descLang: "词汇、字母与阅读",
+                descScience: "自然、植物与太空星球",
+                descAnimals: "认识动物、叫声与栖息地",
+                descHistory: "世界遗产、发明与历史人物",
+                descGK: "颜色、时间、职业与国旗",
+                mapTitle: "冒险地图 (50关)",
+                mapSubtitle: "完成当前关卡即可解锁下一关！",
+                progressLabel: "进度：",
+                topicsTitle: "选择喜欢的主题",
+                topicsSubtitle: "自由选择科目进行趣味练习！",
+                btnBack: "返回",
+                btnQuit: "退出",
+                progressTitle: "成就与徽章",
+                progressSubtitle: "查看你的星星、积分和奖杯收藏！",
+                statStars: "总星星数",
+                statLevels: "已完成关卡",
+                statScore: "总积分",
+                statBadges: "已解锁徽章",
+                subjectProgressTitle: "各学科学习进度",
+                badgesCollectionTitle: "特别徽章收藏",
+                btnReset: "重置进度",
+                resetConfirmText: "确定要清除所有记录吗？",
+                pointsLabel: "积分！",
+                btnMap: "关卡地图",
+                btnNextLevel: "下一关",
+                btnRetry: "再试一次",
+                typeQuiz: "趣味问答",
+                typeRiddle: "趣味猜谜语",
+                typeMatch: "图文配对",
+                typeDrag: "拖放配对游戏",
+                typeOrder: "按顺序排列",
+                typeCatch: "小游戏：点击目标",
+                feedbackCorrect: "太棒了！回答正确！🌟",
+                feedbackWrong: "再试一次！你可以的！💪",
+                winTitle: "恭喜你！太厉害了！",
+                winSub: "你成功完成了这一关！",
+                loseTitle: "不要放弃！",
+                loseSub: "再试一次赢取星星吧！",
+                matchInstruction: "点击两张相匹配的卡片！",
+                dragInstruction: "将每个图标拖放（或点击）到对应的词语框中！",
+                orderInstruction: "按从小到大的顺序点击数字！",
+                orderInstructionDesc: "按从大到小的顺序点击数字！"
+            },
+            ta: {
+                appTitle: "கற்றல் சாகசம்",
+                navBadges: "பதக்கங்கள்",
+                welcomeTitle: "மகிழ்ச்சியான கற்றல் சாகசம்!",
+                welcomeSubtitle: "புத்திசாலி சிங்கம் லியோவுடன் 50 நிலைகளில் விளையாடி கற்றுக்கொள்ளுங்கள்!",
+                btnPlay50: "50 நிலைகள் தொடங்கு",
+                btnFreeTopics: "தலைப்பைத் தேர்ந்தெடு",
+                topicMath: "கணிதம்",
+                topicLang: "மொழி",
+                topicScience: "அறிவியல்",
+                topicAnimals: "விலங்குகள்",
+                topicHistory: "வரலாறு",
+                topicGK: "பொது அறிவு",
+                descMath: "எண்ணுதல், கூட்டல், கழித்தல் & வடிவங்கள்",
+                descLang: "சொற்கள், எழுத்துக்கள் & அகராதி",
+                descScience: "இயற்கை, தாவரங்கள் & கோள்கள்",
+                descAnimals: "விலங்குகள், ஒலிகள் & வாழ்விடங்கள்",
+                descHistory: "உலக பாரம்பரியம் & கண்டுபிடிப்புகள்",
+                descGK: "நிறங்கள், நேரம், தொழில்கள் & கொடிகள்",
+                mapTitle: "சாகச வரைபடம் (50 நிலைகள்)",
+                mapSubtitle: "அடுத்த நிலையைத் திறக்க ஒவ்வொரு நிலையையும் முடியுங்கள்!",
+                progressLabel: "முன்னேற்றம்:",
+                topicsTitle: "பிடித்த தலைப்பைத் தேர்ந்தெடுக்கவும்",
+                topicsSubtitle: "உங்களுக்குப் பிடித்த பாடத்தில் பயிற்சி செய்யுங்கள்!",
+                btnBack: "பின்செல்",
+                btnQuit: "வெளியேறு",
+                progressTitle: "சாதனைகள் & பதக்கங்கள்",
+                progressSubtitle: "உங்கள் நட்சத்திரங்கள், மதிப்பெண்கள் மற்றும் கோப்பைகளைப் பாருங்கள்!",
+                statStars: "மொத்த நட்சத்திரங்கள்",
+                statLevels: "முடித்த நிலைகள்",
+                statScore: "மொத்த மதிப்பெண்",
+                statBadges: "திறந்த பதக்கங்கள்",
+                subjectProgressTitle: "பாடவாரியான கற்றல் முன்னேற்றம்",
+                badgesCollectionTitle: "சிறப்பு பதக்கங்களின் தொகுப்பு",
+                btnReset: "முன்னேற்றத்தை மீட்டமை",
+                resetConfirmText: "அனைத்து பதிவுகளையும் அழிக்க வேண்டுமா?",
+                pointsLabel: "புள்ளிகள்!",
+                btnMap: "வரைபடம்",
+                btnNextLevel: "அடுத்த நிலை",
+                btnRetry: "மீண்டும் முயற்சி",
+                typeQuiz: "புத்திசாலி வினாடி வினா",
+                typeRiddle: "அறிவுப் புதிர்",
+                typeMatch: "படங்களைப் பொருத்து",
+                typeDrag: "இழுத்து விடு (DRAG & DROP)",
+                typeOrder: "வரிசையாக அடுக்கு",
+                typeCatch: "சிறு விளையாட்டு: இலக்கைத் தட்டு",
+                feedbackCorrect: "மிக அருமை! சரியான பதில்! 🌟",
+                feedbackWrong: "மீண்டும் முயற்சி செய்! உன்னால் முடியும்! 💪",
+                winTitle: "வாழ்த்துக்கள்!",
+                winSub: "இந்த நிலையை வெற்றிகரமாக முடித்துவிட்டீர்கள்!",
+                loseTitle: "விடாமுயற்சி செய்!",
+                loseSub: "நட்சத்திரங்களைப் பெற மீண்டும் முயற்சிப்போம்!",
+                matchInstruction: "பொருந்தும் இரண்டு அட்டைகளைத் தட்டவும்!",
+                dragInstruction: "ஒவ்வொரு படத்தையும் சரியான சொல் பெட்டியில் இழுத்து விடவும்!",
+                orderInstruction: "சிறியதிலிருந்து பெரியது வரை வரிசையாகத் தட்டவும்!",
+                orderInstructionDesc: "பெரியதிலிருந்து சிறியது வரை வரிசையாகத் தட்டவும்!"
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 3. BANK SOALAN, TEKA-TEKI & KANDUNGAN PENDIDIKAN (6 TOPIK x 4 BAHASA)
+         * ============================================================================
+         */
+        const QUESTION_BANK = {
+            // --- TOPIK 1: MATEMATIK ---
+            math: [
+                {
+                    diff: 1,
+                    q: { ms: "Berapakah jumlah epal ini? 🍎🍎 + 🍎🍎🍎", en: "How many apples in total? 🍎🍎 + 🍎🍎🍎", zh: "一共有多少个苹果？ 🍎🍎 + 🍎🍎🍎", ta: "மொத்தம் எத்தனை ஆப்பிள்கள்? 🍎🍎 + 🍎🍎🍎" },
+                    options: ["4", "5", "6", "3"],
+                    ans: "5"
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Bentuk manakah yang mempunyai 3 sisi? 📐", en: "Which shape has 3 sides? 📐", zh: "哪种形状有3条边？ 📐", ta: "3 பக்கங்களைக் கொண்ட வடிவம் எது? 📐" },
+                    options: [
+                        { ms: "Segi Tiga 🔺", en: "Triangle 🔺", zh: "三角形 🔺", ta: "முக்கோணம் 🔺" },
+                        { ms: "Bulatan ⭕", en: "Circle ⭕", zh: "圆形 ⭕", ta: "வட்டம் ⭕" },
+                        { ms: "Segi Empat 🟦", en: "Square 🟦", zh: "正方形 🟦", ta: "சதுரம் 🟦" },
+                        { ms: "Bintang ⭐", en: "Star ⭐", zh: "星形 ⭐", ta: "நட்சத்திரம் ⭐" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "10 - 4 = ?", en: "10 - 4 = ?", zh: "10 - 4 = ?", ta: "10 - 4 = ?" },
+                    options: ["5", "6", "7", "4"],
+                    ans: "6"
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Berapakah bilangan jari pada dua belah tangan? 👐", en: "How many fingers are on two hands? 👐", zh: "两只手一共有多少根手指？ 👐", ta: "இரண்டு கைகளிலும் மொத்தம் எத்தனை விரல்கள் உள்ளன? 👐" },
+                    options: ["8", "10", "12", "5"],
+                    ans: "10"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "12 + 7 = ?", en: "12 + 7 = ?", zh: "12 + 7 = ?", ta: "12 + 7 = ?" },
+                    options: ["18", "19", "20", "17"],
+                    ans: "19"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Nombor manakah paling BESAR?", en: "Which number is the LARGEST?", zh: "哪个数字最大？", ta: "எந்த எண் மிகப் பெரியது?" },
+                    options: ["45", "82", "29", "64"],
+                    ans: "82"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "20 - 8 = ?", en: "20 - 8 = ?", zh: "20 - 8 = ?", ta: "20 - 8 = ?" },
+                    options: ["10", "12", "14", "11"],
+                    ans: "12"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Apakah nombor genap selepas 14?", en: "What is the next even number after 14?", zh: "14之后的下一个偶数是多少？", ta: "14 க்கு அடுத்த இரட்டைப் படை எண் எது?" },
+                    options: ["15", "16", "18", "13"],
+                    ans: "16"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "3 × 4 = ? (3 kumpulan 4 bintang)", en: "3 × 4 = ? (3 groups of 4 stars)", zh: "3 × 4 = ? (3组4颗星)", ta: "3 × 4 = ? (4 நட்சத்திரங்கள் கொண்ட 3 குழுக்கள்)" },
+                    options: ["7", "10", "12", "15"],
+                    ans: "12"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "35 + 25 = ?", en: "35 + 25 = ?", zh: "35 + 25 = ?", ta: "35 + 25 = ?" },
+                    options: ["50", "55", "60", "65"],
+                    ans: "60"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "50 - 15 = ?", en: "50 - 15 = ?", zh: "50 - 15 = ?", ta: "50 - 15 = ?" },
+                    options: ["35", "45", "25", "40"],
+                    ans: "35"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Separuh daripada 24 ialah ______. 🍕", en: "Half of 24 is ______. 🍕", zh: "24的一半是 ______。 🍕", ta: "24 இல் பாதி ______. 🍕" },
+                    options: ["10", "12", "14", "16"],
+                    ans: "12"
+                }
+            ],
+
+            // --- TOPIK 2: BAHASA ---
+            lang: [
+                {
+                    diff: 1,
+                    q: { ms: "Apakah huruf pertama bagi perkataan 'EPAL' 🍎?", en: "What is the first letter of 'APPLE' 🍎?", zh: "'苹果' (Píngguǒ) 的声母是什么？ 🍎", ta: "'அம்மா' என்பதன் முதல் எழுத்து எது?" },
+                    options: [
+                        { ms: "E", en: "A", zh: "P", ta: "அ" },
+                        { ms: "B", en: "B", zh: "M", ta: "ஆ" },
+                        { ms: "K", en: "C", zh: "G", ta: "இ" },
+                        { ms: "M", en: "D", zh: "L", ta: "உ" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Apakah lawan bagi perkataan 'BESAR' 🐘?", en: "What is the opposite of 'BIG' 🐘?", zh: "'大' 的反义词是什么？ 🐘", ta: "'பெரிய' என்பதன் எதிர்ச்சொல் என்ன? 🐘" },
+                    options: [
+                        { ms: "Kecil 🐭", en: "Small 🐭", zh: "小 🐭", ta: "சிறிய 🐭" },
+                        { ms: "Tinggi 🦒", en: "Tall 🦒", zh: "高 🦒", ta: "உயரமான 🦒" },
+                        { ms: "Panjang 🐍", en: "Long 🐍", zh: "长 🐍", ta: "நீளமான 🐍" },
+                        { ms: "Berat 🪨", en: "Heavy 🪨", zh: "重 🪨", ta: "கனமான 🪨" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Teka-teki: Saya ada muka dan dua jarum, tetapi tiada tangan. Siapakah saya?", en: "Riddle: I have a face and two hands, but no arms. What am I?", zh: "猜谜语：我有脸和两根针，却没有手臂。我是什么？", ta: "புதிர்: எனக்கு முகமும் இரண்டு முட்களும் உள்ளன, ஆனால் கைகள் இல்லை. நான் யார்?" },
+                    isRiddle: true,
+                    options: [
+                        { ms: "Jam ⏰", en: "Clock ⏰", zh: "时钟 ⏰", ta: "கடிகாரம் ⏰" },
+                        { ms: "Cermin 🪞", en: "Mirror 🪞", zh: "镜子 🪞", ta: "கண்ணாடி 🪞" },
+                        { ms: "Kerusi 🪑", en: "Chair 🪑", zh: "椅子 🪑", ta: "நாற்காலி 🪑" },
+                        { ms: "Kasut 👟", en: "Shoe 👟", zh: "鞋子 👟", ta: "காலணி 👟" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Pilih ejaan yang betul untuk objek ini: 📚", en: "Choose the correct spelling for: 📚", zh: "选择正确的词语：📚", ta: "சரியான சொல்லைத் தேர்ந்தெடுக்கவும்: 📚" },
+                    options: [
+                        { ms: "Buku", en: "Book", zh: "书本", ta: "புத்தகம்" },
+                        { ms: "Baku", en: "Bok", zh: "桌子", ta: "பலகை" },
+                        { ms: "Buka", en: "Buke", zh: "铅笔", ta: "பேனா" },
+                        { ms: "Biku", en: "Boek", zh: "橡皮", ta: "பந்து" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Apakah lawan bagi 'PANAS' 🔥?", en: "What is the opposite of 'HOT' 🔥?", zh: "'热' 的反义词是什么？ 🔥", ta: "'சூடான' என்பதன் எதிர்ச்சொல் என்ன? 🔥" },
+                    options: [
+                        { ms: "Sejuk ❄️", en: "Cold ❄️", zh: "冷 ❄️", ta: "குளிர்ந்த ❄️" },
+                        { ms: "Api 🧨", en: "Fire 🧨", zh: "火 🧨", ta: "நெருப்பு 🧨" },
+                        { ms: "Terang ☀️", en: "Bright ☀️", zh: "亮 ☀️", ta: "பிரகாசமான ☀️" },
+                        { ms: "Kering 🏜️", en: "Dry 🏜️", zh: "干 🏜️", ta: "வறண்ட 🏜️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Kita menggunakan ______ untuk mendengar muzik. 🎵", en: "We use our ______ to listen to music. 🎵", zh: "我们用 ______ 来听音乐。 🎵", ta: "இசையைக் கேட்க நாம் ______ பயன்படுத்துகிறோம். 🎵" },
+                    options: [
+                        { ms: "Telinga 👂", en: "Ears 👂", zh: "耳朵 👂", ta: "காதுகள் 👂" },
+                        { ms: "Mata 👀", en: "Eyes 👀", zh: "眼睛 👀", ta: "கண்கள் 👀" },
+                        { ms: "Hidung 👃", en: "Nose 👃", zh: "鼻子 👃", ta: "மூக்கு 👃" },
+                        { ms: "Tangan ✋", en: "Hands ✋", zh: "手 ✋", ta: "கைகள் ✋" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Apakah kata seerti bagi 'GEMBIRA' 😊?", en: "Which word means the same as 'HAPPY' 😊?", zh: "哪个词和'快乐'意思相近？ 😊", ta: "'மகிழ்ச்சி' என்பதற்கு இணையான சொல் எது? 😊" },
+                    options: [
+                        { ms: "Seronok 🎉", en: "Joyful 🎉", zh: "开心 🎉", ta: "சந்தோஷம் 🎉" },
+                        { ms: "Sedih 😢", en: "Sad 😢", zh: "伤心 😢", ta: "சோகம் 😢" },
+                        { ms: "Marah 😠", en: "Angry 😠", zh: "生气 😠", ta: "கோபம் 😠" },
+                        { ms: "Takut 😨", en: "Scared 😨", zh: "害怕 😨", ta: "பயம் 😨" }
+                    ],
+                    ansIndex: 0
+                }
+            ],
+
+            // --- TOPIK 3: SAINS ---
+            science: [
+                {
+                    diff: 1,
+                    q: { ms: "Apakah yang memberi cahaya dan haba pada waktu siang? ☀️", en: "What gives us light and heat during the day? ☀️", zh: "白天是什么给我们光和热？ ☀️", ta: "பகலில் நமக்கு ஒளியையும் வெப்பத்தையும் தருவது எது? ☀️" },
+                    options: [
+                        { ms: "Matahari ☀️", en: "The Sun ☀️", zh: "太阳 ☀️", ta: "சூரியன் ☀️" },
+                        { ms: "Bulan 🌙", en: "The Moon 🌙", zh: "月亮 🌙", ta: "நிலா 🌙" },
+                        { ms: "Awan ☁️", en: "Clouds ☁️", zh: "云朵 ☁️", ta: "மேகம் ☁️" },
+                        { ms: "Batu 🪨", en: "Rocks 🪨", zh: "石头 🪨", ta: "கல் 🪨" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Tumbuhan memerlukan air dan ______ untuk hidup. 🌱", en: "Plants need water and ______ to grow. 🌱", zh: "植物生长需要水和 ______。 🌱", ta: "தாவரங்கள் வளர தண்ணீரும் ______ தேவை. 🌱" },
+                    options: [
+                        { ms: "Cahaya Matahari 🌞", en: "Sunlight 🌞", zh: "阳光 🌞", ta: "சூரிய ஒளி 🌞" },
+                        { ms: "Gula-gula 🍬", en: "Candy 🍬", zh: "糖果 🍬", ta: "மிட்டாய் 🍬" },
+                        { ms: "Mainan 🧸", en: "Toys 🧸", zh: "玩具 🧸", ta: "பொம்மை 🧸" },
+                        { ms: "Kasut 👟", en: "Shoes 👟", zh: "鞋子 👟", ta: "காலணி 👟" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Teka-teki: Saya jatuh dari awan apabila hujan, tetapi saya tidak pernah sakit. Siapakah saya?", en: "Riddle: I fall from the clouds when it rains, but I never get hurt. What am I?", zh: "猜谜语：下雨时我从云端落下，但我从不受伤。我是什么？", ta: "புதிர்: மழை பெய்யும்போது நான் மேகத்திலிருந்து விழுவேன், ஆனால் எனக்கு வலிக்காது. நான் யார்?" },
+                    isRiddle: true,
+                    options: [
+                        { ms: "Titisan Air Hujan 💧", en: "Raindrop 💧", zh: "雨滴 💧", ta: "மழைத்துளி 💧" },
+                        { ms: "Bola Sepak ⚽", en: "Soccer Ball ⚽", zh: "足球 ⚽", ta: "கால்பந்து ⚽" },
+                        { ms: "Buku Cerita 📘", en: "Storybook 📘", zh: "故事书 📘", ta: "கதைப் புத்தகம் 📘" },
+                        { ms: "Kereta 🚗", en: "Car 🚗", zh: "汽车 🚗", ta: "கார் 🚗" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Berapakah warna dalam pelangi? 🌈", en: "How many colors are in a rainbow? 🌈", zh: "彩虹有几种颜色？ 🌈", ta: "வானவில்லில் எத்தனை நிறங்கள் உள்ளன? 🌈" },
+                    options: ["5", "7", "10", "3"],
+                    ans: "7"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Planet manakah tempat tinggal kita? 🌍", en: "Which planet do we live on? 🌍", zh: "我们居住在哪颗行星上？ 🌍", ta: "நாம் எந்தக் கோளில் வாழ்கிறோம்? 🌍" },
+                    options: [
+                        { ms: "Bumi 🌍", en: "Earth 🌍", zh: "地球 🌍", ta: "பூமி 🌍" },
+                        { ms: "Marikh 🔴", en: "Mars 🔴", zh: "火星 🔴", ta: "செவ்வாய் 🔴" },
+                        { ms: "Zuhrah 🌕", en: "Venus 🌕", zh: "金星 🌕", ta: "வெள்ளி 🌕" },
+                        { ms: "Zuhal 🪐", en: "Saturn 🪐", zh: "土星 🪐", ta: "சனி 🪐" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Ais yang dipanaskan akan bertukar menjadi ______. 🧊➡️💧", en: "When ice is heated, it melts into ______. 🧊➡️💧", zh: "冰受热后会融化成 ______。 🧊➡️💧", ta: "பனிக்கட்டி சூடாகும்போது ______ ஆக மாறும். 🧊➡️💧" },
+                    options: [
+                        { ms: "Air 💧", en: "Water 💧", zh: "水 💧", ta: "நீர் 💧" },
+                        { ms: "Batu 🪨", en: "Rock 🪨", zh: "石头 🪨", ta: "கல் 🪨" },
+                        { ms: "Pasir 🏖️", en: "Sand 🏖️", zh: "沙子 🏖️", ta: "மணல் 🏖️" },
+                        { ms: "Kayu 🪵", en: "Wood 🪵", zh: "木头 🪵", ta: "மரம் 🪵" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Bahagian tumbuhan manakah yang menyerap air dari dalam tanah? 🌱", en: "Which part of a plant absorbs water from the soil? 🌱", zh: "植物的哪一部分从土壤中吸收水分？ 🌱", ta: "தாவரத்தின் எந்தப் பகுதி மண்ணிலிருந்து நீரை உறிஞ்சுகிறது? 🌱" },
+                    options: [
+                        { ms: "Akar 🌱", en: "Roots 🌱", zh: "根部 🌱", ta: "வேர் 🌱" },
+                        { ms: "Bunga 🌸", en: "Flower 🌸", zh: "花朵 🌸", ta: "மலர் 🌸" },
+                        { ms: "Buah 🍎", en: "Fruit 🍎", zh: "果实 🍎", ta: "பழம் 🍎" },
+                        { ms: "Daun 🍃", en: "Leaf 🍃", zh: "叶子 🍃", ta: "இலை 🍃" }
+                    ],
+                    ansIndex: 0
+                }
+            ],
+
+            // --- TOPIK 4: HAIWAN ---
+            animals: [
+                {
+                    diff: 1,
+                    q: { ms: "Haiwan manakah yang berbunyi 'Miau'? 🐱", en: "Which animal says 'Meow'? 🐱", zh: "哪种动物会'喵喵'叫？ 🐱", ta: "'மியாவ்' என்று கத்தும் விலங்கு எது? 🐱" },
+                    options: [
+                        { ms: "Kucing 🐱", en: "Cat 🐱", zh: "小猫 🐱", ta: "பூனை 🐱" },
+                        { ms: "Anjing 🐶", en: "Dog 🐶", zh: "小狗 🐶", ta: "நாய் 🐶" },
+                        { ms: "Lembu 🐮", en: "Cow 🐮", zh: "奶牛 🐮", ta: "பசு 🐮" },
+                        { ms: "Itik 🦆", en: "Duck 🦆", zh: "鸭子 🦆", ta: "வாத்து 🦆" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Haiwan manakah yang mempunyai leher sangat panjang? 🦒", en: "Which animal has a very long neck? 🦒", zh: "哪种动物有非常长的脖子？ 🦒", ta: "மிக நீளமான கழுத்து கொண்ட விலங்கு எது? 🦒" },
+                    options: [
+                        { ms: "Zirafah 🦒", en: "Giraffe 🦒", zh: "长颈鹿 🦒", ta: "ஒட்டகச்சிவிங்கி 🦒" },
+                        { ms: "Arnab 🐰", en: "Rabbit 🐰", zh: "兔子 🐰", ta: "முயல் 🐰" },
+                        { ms: "Penyu 🐢", en: "Turtle 🐢", zh: "乌龟 🐢", ta: "ஆமை 🐢" },
+                        { ms: "Katak 🐸", en: "Frog 🐸", zh: "青蛙 🐸", ta: "தவளை 🐸" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Teka-teki: Saya membawa rumah saya di atas belakang dan berjalan perlahan. Siapakah saya?", en: "Riddle: I carry my house on my back and walk very slowly. Who am I?", zh: "猜谜语：我把房子背在背上，走得很慢。我是谁？", ta: "புதிர்: நான் என் வீட்டை முதுகில் சுமந்து மெதுவாக நடப்பேன். நான் யார்?" },
+                    isRiddle: true,
+                    options: [
+                        { ms: "Kura-kura 🐢", en: "Turtle 🐢", zh: "乌龟 🐢", ta: "ஆமை 🐢" },
+                        { ms: "Harimau 🐅", en: "Tiger 🐅", zh: "老虎 🐅", ta: "புலி 🐅" },
+                        { ms: "Monyet 🐒", en: "Monkey 🐒", zh: "猴子 🐒", ta: "குரங்கு 🐒" },
+                        { ms: "Helang 🦅", en: "Eagle 🦅", zh: "老鹰 🦅", ta: "கழுகு 🦅" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Di manakah ikan paus hidup? 🐋", en: "Where do whales live? 🐋", zh: "鲸鱼生活在哪里？ 🐋", ta: "திமிங்கலங்கள் எங்கே வாழ்கின்றன? 🐋" },
+                    options: [
+                        { ms: "Di dalam laut 🌊", en: "In the ocean 🌊", zh: "大海里 🌊", ta: "கடலில் 🌊" },
+                        { ms: "Di atas pokok 🌳", en: "In trees 🌳", zh: "树上 🌳", ta: "மரத்தில் 🌳" },
+                        { ms: "Di padang pasir 🏜️", en: "In the desert 🏜️", zh: "沙漠里 🏜️", ta: "பாலைவனத்தில் 🏜️" },
+                        { ms: "Di awan ☁️", en: "In clouds ☁️", zh: "云朵上 ☁️", ta: "மேகத்தில் ☁️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Haiwan manakah yang menghasilkan madu manis? 🍯", en: "Which insect makes sweet honey? 🍯", zh: "哪种昆虫会酿造甜美的蜂蜜？ 🍯", ta: "இனிப்பான தேனை உருவாக்கும் பூச்சி எது? 🍯" },
+                    options: [
+                        { ms: "Lebah 🐝", en: "Bee 🐝", zh: "蜜蜂 🐝", ta: "தேனீ 🐝" },
+                        { ms: "Semut 🐜", en: "Ant 🐜", zh: "蚂蚁 🐜", ta: "எறும்பு 🐜" },
+                        { ms: "Rama-rama 🦋", en: "Butterfly 🦋", zh: "蝴蝶 🦋", ta: "வண்ணத்துப்பூச்சி 🦋" },
+                        { ms: "Labah-labah 🕷️", en: "Spider 🕷️", zh: "蜘蛛 🕷️", ta: "சிலந்தி 🕷️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Berapakah kaki seekor labah-labah? 🕷️", en: "How many legs does a spider have? 🕷️", zh: "蜘蛛有几条腿？ 🕷️", ta: "சிலந்திக்கு எத்தனை கால்கள் உள்ளன? 🕷️" },
+                    options: ["8", "6", "4", "10"],
+                    ans: "8"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Apakah nama anak katak yang hidup di dalam air? 🐸", en: "What is a baby frog called? 🐸", zh: "小青蛙宝宝叫什么名字？ 🐸", ta: "தவளைக் குஞ்சு எவ்வாறு அழைக்கப்படுகிறது? 🐸" },
+                    options: [
+                        { ms: "Berudu 🐟", en: "Tadpole 🐟", zh: "蝌蚪 🐟", ta: "தலைப்பிரட்டை 🐟" },
+                        { ms: "Anak Ayam 🐤", en: "Chick 🐤", zh: "小鸡 🐤", ta: "கோழிக்குஞ்சு 🐤" },
+                        { ms: "Anak Kucing 🐱", en: "Kitten 🐱", zh: "小猫 🐱", ta: "பூனைக்குட்டி 🐱" },
+                        { ms: "Ulat Bulu 🐛", en: "Caterpillar 🐛", zh: "毛毛虫 🐛", ta: "கம்பளிப்பூச்சி 🐛" }
+                    ],
+                    ansIndex: 0
+                }
+            ],
+
+            // --- TOPIK 5: SEJARAH & BUDAYA ---
+            history: [
+                {
+                    diff: 1,
+                    q: { ms: "Apakah binaan purba berbentuk segitiga besar di Mesir? 🏜️", en: "What giant triangular ancient building is in Egypt? 🏜️", zh: "埃及巨大的三角形古建筑是什么？ 🏜️", ta: "எகிப்தில் உள்ள பெரிய முக்கோண பழங்கால கட்டிடம் எது? 🏜️" },
+                    options: [
+                        { ms: "Piramid 🔺", en: "Pyramid 🔺", zh: "金字塔 🔺", ta: "பிரமிட் 🔺" },
+                        { ms: "Igloo ❄️", en: "Igloo ❄️", zh: "冰屋 ❄️", ta: "இக்லூ ❄️" },
+                        { ms: "Khemah ⛺", en: "Tent ⛺", zh: "帐篷 ⛺", ta: "கூடாரம் ⛺" },
+                        { ms: "Menara Jam 🕰️", en: "Clock Tower 🕰️", zh: "钟楼 🕰️", ta: "மணிக்கூண்டு 🕰️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Apakah kenderaan kayu lama yang ditarik oleh kuda? 🐎", en: "What old wooden vehicle was pulled by horses? 🐎", zh: "古代由马拉动的木制交通工具是什么？ 🐎", ta: "பழங்காலத்தில் குதிரைகளால் இழுக்கப்பட்ட மர வாகனம் எது? 🐎" },
+                    options: [
+                        { ms: "Kereta Kuda 🐎", en: "Horse Carriage 🐎", zh: "马车 🐎", ta: "குதிரை வண்டி 🐎" },
+                        { ms: "Kapal Terbang ✈️", en: "Airplane ✈️", zh: "飞机 ✈️", ta: "விமானம் ✈️" },
+                        { ms: "Roket Angkasa 🚀", en: "Space Rocket 🚀", zh: "太空火箭 🚀", ta: "விண்வெளி ராக்கெட் 🚀" },
+                        { ms: "Kereta Api Laju 🚄", en: "Bullet Train 🚄", zh: "高铁 🚄", ta: "அதிவேக ரயில் 🚄" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Pada zaman dahulu, manusia menulis di atas ______ sebelum ada kertas.", en: "Long ago, people wrote on ______ before paper was invented.", zh: "很久以前，在发明纸张之前，人们写在 ______ 上。", ta: "காகிதம் கண்டுபிடிக்கப்படுவதற்கு முன்பு மக்கள் ______ மீது எழுதினார்கள்." },
+                    options: [
+                        { ms: "Batu & Tanah Liat 🪨", en: "Stone & Clay 🪨", zh: "石头和泥板 🪨", ta: "கல் & களிமண் 🪨" },
+                        { ms: "Skrin Telefon 📱", en: "Phone Screens 📱", zh: "手机屏幕 📱", ta: "தொலைபேசி திரை 📱" },
+                        { ms: "Komputer 💻", en: "Computers 💻", zh: "电脑 💻", ta: "கணினி 💻" },
+                        { ms: "Plastik 🛍️", en: "Plastic 🛍️", zh: "塑料 🛍️", ta: "பிளாஸ்டிக் 🛍️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Haiwan gergasi yang hidup jutaan tahun dahulu ialah ______. 🦖", en: "Giant reptiles that lived millions of years ago were ______. 🦖", zh: "数百万年前生活的巨型爬行动物是 ______。 🦖", ta: "பல மில்லியன் ஆண்டுகளுக்கு முன்பு வாழ்ந்த ராட்சத உயிரினம் ______. 🦖" },
+                    options: [
+                        { ms: "Dinosaur 🦖", en: "Dinosaurs 🦖", zh: "恐龙 🦖", ta: "டைனோசர் 🦖" },
+                        { ms: "Kucing 🐱", en: "Cats 🐱", zh: "猫咪 🐱", ta: "பூனை 🐱" },
+                        { ms: "Ayam 🐔", en: "Chickens 🐔", zh: "小鸡 🐔", ta: "கோழி 🐔" },
+                        { ms: "Arnab 🐰", en: "Rabbits 🐰", zh: "兔子 🐰", ta: "முயல் 🐰" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Siapakah yang mencipta kapal terbang pertama? ✈️", en: "Who invented the first successful airplane? ✈️", zh: "谁发明了第一架成功的飞机？ ✈️", ta: "முதல் விமானத்தைக் கண்டுபிடித்தவர்கள் யார்? ✈️" },
+                    options: [
+                        { ms: "Adik-beradik Wright ✈️", en: "Wright Brothers ✈️", zh: "莱特兄弟 ✈️", ta: "ரைட் சகோதரர்கள் ✈️" },
+                        { ms: "Kapten Hook 🏴‍☠️", en: "Captain Hook 🏴‍☠️", zh: "胡克船长 🏴‍☠️", ta: "கேப்டன் ஹூக் 🏴‍☠️" },
+                        { ms: "Raja Singa 🦁", en: "Lion King 🦁", zh: "狮子王 🦁", ta: "சிங்க ராஜா 🦁" },
+                        { ms: "Angkasawan 👨‍🚀", en: "Astronauts 👨‍🚀", zh: "宇航员 👨‍🚀", ta: "விண்வெளி வீரர் 👨‍🚀" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Alat purba manakah yang digunakan pelayar untuk mencari arah utara? 🧭", en: "Which ancient tool did sailors use to find North? 🧭", zh: "古代水手用什么工具辨别北方？ 🧭", ta: "பழங்கால மாலுமிகள் வடக்கு திசையை அறிய எதைப் பயன்படுத்தினார்கள்? 🧭" },
+                    options: [
+                        { ms: "Kompas 🧭", en: "Compass 🧭", zh: "指南针 🧭", ta: "திசைகாட்டி 🧭" },
+                        { ms: "Termometer 🌡️", en: "Thermometer 🌡️", zh: "温度计 🌡️", ta: "வெப்பமானி 🌡️" },
+                        { ms: "Pembaris 📏", en: "Ruler 📏", zh: "尺子 📏", ta: "அளவுகோல் 📏" },
+                        { ms: "Gunting ✂️", en: "Scissors ✂️", zh: "剪刀 ✂️", ta: "கத்தரிக்கோல் ✂️" }
+                    ],
+                    ansIndex: 0
+                }
+            ],
+
+            // --- TOPIK 6: PENGETAHUAN AM ---
+            gk: [
+                {
+                    diff: 1,
+                    q: { ms: "Apakah warna lampu isyarat yang bermaksud 'BERHENTI'? 🚦", en: "Which traffic light color means 'STOP'? 🚦", zh: "交通信号灯的哪种颜色表示'停止'？ 🚦", ta: "போக்குவரத்து விளக்கில் 'நில்' என்பதைக் குறிக்கும் நிறம் எது? 🚦" },
+                    options: [
+                        { ms: "Merah 🔴", en: "Red 🔴", zh: "红色 🔴", ta: "சிவப்பு 🔴" },
+                        { ms: "Hijau 🟢", en: "Green 🟢", zh: "绿色 🟢", ta: "பச்சை 🟢" },
+                        { ms: "Biru 🔵", en: "Blue 🔵", zh: "蓝色 🔵", ta: "நீலம் 🔵" },
+                        { ms: "Putih ⚪", en: "White ⚪", zh: "白色 ⚪", ta: "வெள்ளை ⚪" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Siapakah yang merawat orang sakit di hospital? 🏥", en: "Who helps sick people get better at the hospital? 🏥", zh: "谁在医院里帮助病人康复？ 🏥", ta: "மருத்துவமனையில் நோயாளிகளுக்கு சிகிச்சை அளிப்பவர் யார்? 🏥" },
+                    options: [
+                        { ms: "Doktor 👩‍⚕️", en: "Doctor 👩‍⚕️", zh: "医生 👩‍⚕️", ta: "மருத்துவர் 👩‍⚕️" },
+                        { ms: "Cef 👨‍🍳", en: "Chef 👨‍🍳", zh: "厨师 👨‍🍳", ta: "சமையல்காரர் 👨‍🍳" },
+                        { ms: "Pelukis 🎨", en: "Painter 🎨", zh: "画家 🎨", ta: "ஓவியர் 🎨" },
+                        { ms: "Posmen 📮", en: "Postman 📮", zh: "邮递员 📮", ta: "தபால்காரர் 📮" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 1,
+                    q: { ms: "Siapakah yang memadamkan api kebakaran? 🚒", en: "Who puts out big fires and rescues people? 🚒", zh: "谁负责扑灭大火并救援人们？ 🚒", ta: "தீயை அணைத்து மக்களைக் காப்பாற்றுபவர் யார்? 🚒" },
+                    options: [
+                        { ms: "Ahli Bomba 🧑‍🚒", en: "Firefighter 🧑‍🚒", zh: "消防员 🧑‍🚒", ta: "தீயணைப்பு வீரர் 🧑‍🚒" },
+                        { ms: "Guru 👩‍🏫", en: "Teacher 👩‍🏫", zh: "老师 👩‍🏫", ta: "ஆசிரியர் 👩‍🏫" },
+                        { ms: "Petani 👨‍🌾", en: "Farmer 👨‍🌾", zh: "农民 👨‍🌾", ta: "விவசாயி 👨‍🌾" },
+                        { ms: "Juruterbang 👨‍✈️", en: "Pilot 👨‍✈️", zh: "飞行员 👨‍✈️", ta: "விமானி 👨‍✈️" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Berapakah hari dalam satu minggu? 📅", en: "How many days are there in one week? 📅", zh: "一周有多少天？ 📅", ta: "ஒரு வாரத்திற்கு எத்தனை நாட்கள்? 📅" },
+                    options: ["5", "7", "10", "12"],
+                    ans: "7"
+                },
+                {
+                    diff: 2,
+                    q: { ms: "Berapakah bulan dalam satu tahun? 🗓️", en: "How many months are in one year? 🗓️", zh: "一年有多少个月？ 🗓️", ta: "ஒரு வருடத்திற்கு எத்தனை மாதங்கள்? 🗓️" },
+                    options: ["10", "12", "24", "7"],
+                    ans: "12"
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Kenderaan manakah yang bergerak di atas landasan kereta api? 🚆", en: "Which vehicle travels on railway tracks? 🚆", zh: "哪种交通工具在铁轨上行驶？ 🚆", ta: "தண்டவாளத்தில் செல்லும் வாகனம் எது? 🚆" },
+                    options: [
+                        { ms: "Kereta Api 🚆", en: "Train 🚆", zh: "火车 🚆", ta: "ரயில் 🚆" },
+                        { ms: "Bot ⛵", en: "Boat ⛵", zh: "帆船 ⛵", ta: "படகு ⛵" },
+                        { ms: "Helikopter 🚁", en: "Helicopter 🚁", zh: "直升机 🚁", ta: "ஹெலிகாப்டர் 🚁" },
+                        { ms: "Basikal 🚲", en: "Bicycle 🚲", zh: "自行车 🚲", ta: "மிதிவண்டி 🚲" }
+                    ],
+                    ansIndex: 0
+                },
+                {
+                    diff: 3,
+                    q: { ms: "Apakah hasil campuran warna BIRU dan KUNING? 🎨", en: "What color do you get when you mix BLUE and YELLOW? 🎨", zh: "蓝色和黄色混合会变成什么颜色？ 🎨", ta: "நீலமும் மஞ்சளும் கலந்தால் என்ன நிறம் கிடைக்கும்? 🎨" },
+                    options: [
+                        { ms: "Hijau 🟢", en: "Green 🟢", zh: "绿色 🟢", ta: "பச்சை 🟢" },
+                        { ms: "Merah 🔴", en: "Red 🔴", zh: "红色 🔴", ta: "சிவப்பு 🔴" },
+                        { ms: "Ungu 🟣", en: "Purple 🟣", zh: "紫色 🟣", ta: "ஊதா 🟣" },
+                        { ms: "Oren 🟠", en: "Orange 🟠", zh: "橙色 🟠", ta: "ஆரஞ்சு 🟠" }
+                    ],
+                    ansIndex: 0
+                }
+            ]
+        };
+
+        // Pasangan Padanan Gambar & Perkataan Mengikut Topik (Supaya relevan dengan topik yang dipilih!)
+        const TOPIC_MATCH_PAIRS = {
+            math: [
+                { emoji: "🔺", word: { ms: "Segi Tiga", en: "Triangle", zh: "三角形", ta: "முக்கோணம்" } },
+                { emoji: "⭕", word: { ms: "Bulatan", en: "Circle", zh: "圆形", ta: "வட்டம்" } },
+                { emoji: "🟦", word: { ms: "Segi Empat", en: "Square", zh: "正方形", ta: "சதுரம்" } },
+                { emoji: "⭐", word: { ms: "Bintang", en: "Star", zh: "星形", ta: "நட்சத்திரம்" } },
+                { emoji: "🔟", word: { ms: "Sepuluh", en: "Ten", zh: "十", ta: "பத்து" } }
+            ],
+            lang: [
+                { emoji: "🍎", word: { ms: "Epal", en: "Apple", zh: "苹果", ta: "ஆப்பிள்" } },
+                { emoji: "📚", word: { ms: "Buku", en: "Book", zh: "书本", ta: "புத்தகம்" } },
+                { emoji: "✏️", word: { ms: "Pensel", en: "Pencil", zh: "铅笔", ta: "பென்சில்" } },
+                { emoji: "🏠", word: { ms: "Rumah", en: "House", zh: "房子", ta: "வீடு" } },
+                { emoji: "🌈", word: { ms: "Pelangi", en: "Rainbow", zh: "彩虹", ta: "வானவில்" } }
+            ],
+            science: [
+                { emoji: "☀️", word: { ms: "Matahari", en: "Sun", zh: "太阳", ta: "சூரியன்" } },
+                { emoji: "🌍", word: { ms: "Bumi", en: "Earth", zh: "地球", ta: "பூமி" } },
+                { emoji: "🌱", word: { ms: "Tumbuhan", en: "Plant", zh: "植物", ta: "தாவரம்" } },
+                { emoji: "🧲", word: { ms: "Magnet", en: "Magnet", zh: "磁铁", ta: "காந்தம்" } },
+                { emoji: "💧", word: { ms: "Air", en: "Water", zh: "水", ta: "நீர்" } }
+            ],
+            animals: [
+                { emoji: "🦁", word: { ms: "Singa", en: "Lion", zh: "狮子", ta: "சிங்கம்" } },
+                { emoji: "🐢", word: { ms: "Penyu", en: "Turtle", zh: "乌龟", ta: "ஆமை" } },
+                { emoji: "🐘", word: { ms: "Gajah", en: "Elephant", zh: "大象", ta: "யானை" } },
+                { emoji: "🐝", word: { ms: "Lebah", en: "Bee", zh: "蜜蜂", ta: "தேனீ" } },
+                { emoji: "🐋", word: { ms: "Ikan Paus", en: "Whale", zh: "鲸鱼", ta: "திமிங்கலம்" } }
+            ],
+            history: [
+                { emoji: "🦖", word: { ms: "Dinosaur", en: "Dinosaur", zh: "恐龙", ta: "டைனோசர்" } },
+                { emoji: "🏰", word: { ms: "Istana", en: "Castle", zh: "城堡", ta: "கோட்டை" } },
+                { emoji: "🧭", word: { ms: "Kompas", en: "Compass", zh: "指南针", ta: "திசைகாட்டி" } },
+                { emoji: "🏺", word: { ms: "Tembikar", en: "Pottery", zh: "陶器", ta: "மண்பாண்டம்" } },
+                { emoji: "🚀", word: { ms: "Roket", en: "Rocket", zh: "火箭", ta: "ராக்கெட்" } }
+            ],
+            gk: [
+                { emoji: "👩‍⚕️", word: { ms: "Doktor", en: "Doctor", zh: "医生", ta: "மருத்துவர்" } },
+                { emoji: "🧑‍🚒", word: { ms: "Bomba", en: "Firefighter", zh: "消防员", ta: "தீயணைப்பு" } },
+                { emoji: "🚆", word: { ms: "Kereta Api", en: "Train", zh: "火车", ta: "ரயில்" } },
+                { emoji: "🚦", word: { ms: "Lampu Isyarat", en: "Traffic Light", zh: "红绿灯", ta: "போக்குவரத்து விளக்கு" } },
+                { emoji: "⏰", word: { ms: "Jam", en: "Clock", zh: "时钟", ta: "கடிகாரம்" } }
+            ]
+        };
+
+        // Koleksi Lencana (Badges)
+        const BADGES_DATA = [
+            { id: "b1", icon: "🌱", name: { ms: "Langkah Pertama", en: "First Step", zh: "第一步", ta: "முதல் படி" }, desc: { ms: "Selesaikan Tahap 1", en: "Complete Level 1", zh: "完成第1关", ta: "நிலை 1 ஐ முடிக்கவும்" }, check: (s) => s.completedLevels >= 1 },
+            { id: "b2", icon: "⭐", name: { ms: "Pengumpul Bintang", en: "Star Collector", zh: "星星收集者", ta: "நட்சத்திர சேகரிப்பாளர்" }, desc: { ms: "Kumpul 15 Bintang", en: "Collect 15 Stars", zh: "收集15颗星星", ta: "15 நட்சத்திரங்களை சேகரிக்கவும்" }, check: (s) => s.totalStars >= 15 },
+            { id: "b3", icon: "🔥", name: { ms: "Penjelajah 10", en: "Explorer 10", zh: "十关探险家", ta: "10 நிலை வீரர்" }, desc: { ms: "Selesaikan 10 Tahap", en: "Complete 10 Levels", zh: "完成10个关卡", ta: "10 நிலைகளை முடிக்கவும்" }, check: (s) => s.completedLevels >= 10 },
+            { id: "b4", icon: "🧠", name: { ms: "Otak Pintar", en: "Smart Brain", zh: "最强大脑", ta: "புத்திசாலி மூளை" }, desc: { ms: "Capai 1,000 Markah", en: "Reach 1,000 Points", zh: "达到1000积分", ta: "1,000 புள்ளிகளை அடையவும்" }, check: (s) => s.score >= 1000 },
+            { id: "b5", icon: "🚀", name: { ms: "Separuh Jalan", en: "Halfway Hero", zh: "半程英雄", ta: "பாதி தூர நாயகன்" }, desc: { ms: "Selesaikan 25 Tahap", en: "Complete 25 Levels", zh: "完成25个关卡", ta: "25 நிலைகளை முடிக்கவும்" }, check: (s) => s.completedLevels >= 25 },
+            { id: "b6", icon: "🌟", name: { ms: "Bintang Super", en: "Super Star", zh: "超级明星", ta: "சூப்பர் ஸ்டார்" }, desc: { ms: "Kumpul 75 Bintang", en: "Collect 75 Stars", zh: "收集75颗星星", ta: "75 நட்சத்திரங்களை சேகரிக்கவும்" }, check: (s) => s.totalStars >= 75 },
+            { id: "b7", icon: "👑", name: { ms: "Juara Ilmu 40", en: "Master 40", zh: "40关大师", ta: "40 நிலை மாஸ்டர்" }, desc: { ms: "Selesaikan 40 Tahap", en: "Complete 40 Levels", zh: "完成40个关卡", ta: "40 நிலைகளை முடிக்கவும்" }, check: (s) => s.completedLevels >= 40 },
+            { id: "b8", icon: "🏆", name: { ms: "Legenda 50 Tahap", en: "50 Levels Legend", zh: "50关传奇", ta: "50 நிலை சாதனையாளர்" }, desc: { ms: "Tamatkan Semua 50 Tahap!", en: "Finish All 50 Levels!", zh: "通关全部50关！", ta: "அனைத்து 50 நிலைகளையும் முடிக்கவும்!" }, check: (s) => s.completedLevels >= 50 }
+        ];
+
+        /**
+         * ============================================================================
+         * 4. PENGURUSAN KEADAAN & PENYIMPANAN (LOCALSTORAGE STATE)
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'kids_learning_adventure_v1';
+
+        let GameState = {
+            lang: 'ms',
+            unlockedLevel: 1,
+            levelStars: {}, // Contoh: { 1: 3, 2: 2 }
+            topicCorrect: { math: 0, lang: 0, science: 0, animals: 0, history: 0, gk: 0 },
+            score: 0,
+            unlockedBadges: []
+        };
+
+        // Sesi Permainan Semasa
+        let ActiveSession = {
+            mode: 'level', // 'level' atau 'topic'
+            levelNum: 1,
+            topic: 'math',
+            questions: [],
+            currentIndex: 0,
+            hearts: 3,
+            mistakes: 0,
+            isProcessing: false
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    GameState = { ...GameState, ...parsed };
+                }
+            } catch (e) {
+                console.warn("Gagal memuatkan simpanan:", e);
+            }
+            document.getElementById('lang-selector').value = GameState.lang;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(GameState));
+            } catch (e) {}
+            updateHeaderUI();
+        }
+
+        function getStatsSummary() {
+            const starsArray = Object.values(GameState.levelStars);
+            const totalStars = starsArray.reduce((a, b) => a + b, 0);
+            const completedLevels = starsArray.filter(s => s > 0).length;
+            return {
+                totalStars,
+                completedLevels,
+                score: GameState.score
+            };
+        }
+
+        function updateHeaderUI() {
+            const stats = getStatsSummary();
+            document.getElementById('header-stars').textContent = stats.totalStars;
+            document.getElementById('header-score').textContent = stats.score;
+        }
+
+        /**
+         * ============================================================================
+         * 5. PENJANA 50 TAHAP PROGRESIF & LOGIK PERMAINAN
+         * ============================================================================
+         */
+        const TOPICS_LIST = ['math', 'lang', 'science', 'animals', 'history', 'gk'];
+
+        // Jana konfigurasi untuk setiap level 1 hingga 50 secara deterministik & progresif
+        function getLevelConfig(levelNum) {
+            const topic = TOPICS_LIST[(levelNum - 1) % TOPICS_LIST.length];
+            let difficulty = 1;
+            let questionCount = 3;
+
+            if (levelNum > 15 && levelNum <= 35) {
+                difficulty = 2;
+                questionCount = 4;
+            } else if (levelNum > 35) {
+                difficulty = 3;
+                questionCount = 5;
+            }
+
+            return { levelNum, topic, difficulty, questionCount };
+        }
+
+        // Penjana Matematik Dinamik supaya 50 level sentiasa mempunyai soalan kira-kira baharu & tidak berulang
+        function createDynamicMathQuiz(difficulty, seed) {
+            const opType = seed % 3; // 0: Tambah, 1: Tolak, 2: Darab / Perbandingan
+            let a, b, ans, qText;
+
+            if (difficulty === 1) {
+                a = (seed % 9) + 2;
+                b = ((seed * 3) % 8) + 1;
+                if (opType === 1 && a < b) [a, b] = [b, a];
+                ans = opType === 1 ? a - b : a + b;
+                const sym = opType === 1 ? '-' : '+';
+                qText = {
+                    ms: `Berapakah ${a} ${sym} ${b} = ? 🧮`,
+                    en: `What is ${a} ${sym} ${b} = ? 🧮`,
+                    zh: `${a} ${sym} ${b} 等于多少？ 🧮`,
+                    ta: `${a} ${sym} ${b} எவ்வளவு? 🧮`
+                };
+            } else if (difficulty === 2) {
+                a = (seed % 25) + 12;
+                b = ((seed * 5) % 18) + 5;
+                if (opType === 1) {
+                    ans = a - b;
+                    qText = { ms: `Kira hasil tolak: ${a} - ${b} = ? ✏️`, en: `Calculate: ${a} - ${b} = ? ✏️`, zh: `计算减法：${a} - ${b} = ? ✏️`, ta: `கழிக்கவும்: ${a} - ${b} = ? ✏️` };
+                } else {
+                    ans = a + b;
+                    qText = { ms: `Kira hasil tambah: ${a} + ${b} = ? ✏️`, en: `Calculate: ${a} + ${b} = ? ✏️`, zh: `计算加法：${a} + ${b} = ? ✏️`, ta: `கூட்டவும்: ${a} + ${b} = ? ✏️` };
+                }
+            } else {
+                if (opType === 2) {
+                    a = (seed % 5) + 2;
+                    b = ((seed * 2) % 6) + 3;
+                    ans = a * b;
+                    qText = { ms: `Selesaikan darab: ${a} × ${b} = ? 🌟`, en: `Solve: ${a} × ${b} = ? 🌟`, zh: `计算乘法：${a} × ${b} = ? 🌟`, ta: `பெருக்கவும்: ${a} × ${b} = ? 🌟` };
+                } else {
+                    a = (seed % 45) + 25;
+                    b = ((seed * 3) % 30) + 15;
+                    ans = opType === 1 ? a - b : a + b;
+                    const sym = opType === 1 ? '-' : '+';
+                    qText = { ms: `Cabaran Juara: ${a} ${sym} ${b} = ? 🔥`, en: `Champion Math: ${a} ${sym} ${b} = ? 🔥`, zh: `冠军挑战：${a} ${sym} ${b} = ? 🔥`, ta: `சாம்பியன் கணக்கு: ${a} ${sym} ${b} = ? 🔥` };
+                }
+            }
+
+            const wrongSet = new Set([String(ans)]);
+            let offset = 1;
+            while (wrongSet.size < 4) {
+                const candidate = ans + (offset % 2 === 0 ? offset : -offset);
+                if (candidate >= 0) wrongSet.add(String(candidate));
+                offset++;
+            }
+
+            return {
+                type: 'quiz',
+                data: {
+                    q: qText,
+                    options: Array.from(wrongSet),
+                    ans: String(ans)
+                }
+            };
+        }
+
+        // Bina set tugasan interaktif campuran tanpa pengulangan dalam satu tahap!
+        function generateTasksForSession(topic, difficulty, count, levelNum = 1) {
+            const tasks = [];
+            const pool = QUESTION_BANK[topic] || QUESTION_BANK.math;
+            const eligiblePool = pool.filter(q => q.diff <= difficulty);
+
+            // Kocok bank soalan mengikut levelNum supaya setiap level mendapat soalan berbeza tanpa ulangan
+            const shuffledPool = [...eligiblePool].sort(() => Math.random() - 0.5);
+            let quizCursor = 0;
+
+            // Susunan jenis permainan yang pelbagai mengikut levelNum
+            const allModes = ['quiz', 'match', 'drag', 'order', 'catch'];
+            const startOffset = (levelNum - 1) % allModes.length;
+
+            for (let i = 0; i < count; i++) {
+                const taskMode = allModes[(startOffset + i) % allModes.length];
+
+                if (taskMode === 'match') {
+                    // JENIS 2: PADANAN GAMBAR & KATA MENGIKUT TOPIK
+                    tasks.push(createMatchTask(topic, difficulty));
+                } else if (taskMode === 'drag') {
+                    // JENIS 3: SERET & LEPAS (DRAG & DROP) MENGIKUT TOPIK
+                    tasks.push(createDragDropTask(topic, difficulty));
+                } else if (taskMode === 'order') {
+                    // JENIS 4: SUSUN NOMBOR MENGIKUT URUTAN (MENAIK / MENURUN)
+                    tasks.push(createOrderTask(difficulty, (levelNum + i) % 2 === 1 && difficulty >= 2));
+                } else if (taskMode === 'catch') {
+                    // JENIS 5: MINI-GAME TANGKAP OBJEK SASARAN
+                    tasks.push(createCatchMiniGameTask(topic, difficulty));
+                } else {
+                    // JENIS 1: KUIZ / TEKA-TEKI BERGAMBAR (DIJAMIN TIDAK BERULANG)
+                    if (quizCursor < shuffledPool.length) {
+                        tasks.push({
+                            type: 'quiz',
+                            data: shuffledPool[quizCursor++]
+                        });
+                    } else if (topic === 'math') {
+                        tasks.push(createDynamicMathQuiz(difficulty, levelNum * 7 + i * 13));
+                    } else {
+                        // Jika bank soalan topik tersebut sudah habis digunakan dalam sesi ini, guna tugasan interaktif Drag/Match baharu
+                        tasks.push(i % 2 === 0 ? createDragDropTask(topic, difficulty) : createMatchTask(topic, difficulty));
+                    }
+                }
+            }
+            return tasks;
+        }
+
+        function createMatchTask(topic, difficulty) {
+            const pairCount = difficulty === 1 ? 2 : 3;
+            const sourcePairs = TOPIC_MATCH_PAIRS[topic] || TOPIC_MATCH_PAIRS.lang;
+            const shuffled = [...sourcePairs].sort(() => Math.random() - 0.5).slice(0, pairCount);
+            return {
+                type: 'match',
+                pairs: shuffled
+            };
+        }
+
+        function createDragDropTask(topic, difficulty) {
+            const pairCount = difficulty === 1 ? 2 : 3;
+            const sourcePairs = TOPIC_MATCH_PAIRS[topic] || TOPIC_MATCH_PAIRS.animals;
+            const shuffled = [...sourcePairs].sort(() => Math.random() - 0.5).slice(0, pairCount);
+            return {
+                type: 'drag',
+                pairs: shuffled
+            };
+        }
+
+        function createOrderTask(difficulty, descending = false) {
+            const count = difficulty === 1 ? 4 : 5;
+            const maxNum = difficulty === 1 ? 15 : (difficulty === 2 ? 45 : 95);
+            const nums = new Set();
+            while (nums.size < count) {
+                nums.add(Math.floor(Math.random() * maxNum) + 1);
+            }
+            const arr = Array.from(nums);
+            const sorted = [...arr].sort((a, b) => descending ? b - a : a - b);
+            return {
+                type: 'order',
+                numbers: arr,
+                sorted: sorted,
+                descending: descending
+            };
+        }
+
+        function createCatchMiniGameTask(topic, difficulty) {
+            const topicTargets = {
+                math: [{ emoji: "🔺", name: { ms: "Segi Tiga", en: "Triangles", zh: "三角形", ta: "முக்கோணம்" } },
+                       { emoji: "⭐", name: { ms: "Bintang", en: "Stars", zh: "星星", ta: "நட்சத்திரம்" } }],
+                lang: [{ emoji: "📚", name: { ms: "Buku", en: "Books", zh: "书本", ta: "புத்தகம்" } },
+                       { emoji: "✏️", name: { ms: "Pensel", en: "Pencils", zh: "铅笔", ta: "பென்சில்" } }],
+                science: [{ emoji: "🌱", name: { ms: "Anak Pokok", en: "Seedlings", zh: "树苗", ta: "செடி" } },
+                          { emoji: "🪐", name: { ms: "Planet", en: "Planets", zh: "行星", ta: "கோள்" } }],
+                animals: [{ emoji: "🦋", name: { ms: "Rama-rama", en: "Butterflies", zh: "蝴蝶", ta: "வண்ணத்துப்பூச்சி" } },
+                          { emoji: "🐢", name: { ms: "Penyu", en: "Turtles", zh: "乌龟", ta: "ஆமை" } }],
+                history: [{ emoji: "🦖", name: { ms: "Dinosaur", en: "Dinosaurs", zh: "恐龙", ta: "டைனோசர்" } },
+                          { emoji: "🧭", name: { ms: "Kompas", en: "Compasses", zh: "指南针", ta: "திசைகாட்டி" } }],
+                gk: [{ emoji: "🎈", name: { ms: "Belon", en: "Balloons", zh: "气球", ta: "பலூன்" } },
+                     { emoji: "🍎", name: { ms: "Epal Merah", en: "Red Apples", zh: "红苹果", ta: "சிவப்பு ஆப்பிள்" } }]
+            };
+            const pool = topicTargets[topic] || topicTargets.gk;
+            const decoys = ["🪨", "🌵", "🕷️", "🦴", "🧦"];
+            const target = pool[Math.floor(Math.random() * pool.length)];
+            const targetCount = difficulty === 1 ? 3 : 4;
+
+            let gridItems = [];
+            for (let i = 0; i < targetCount; i++) gridItems.push({ emoji: target.emoji, isTarget: true });
+            while (gridItems.length < 8) {
+                const d = decoys[Math.floor(Math.random() * decoys.length)];
+                gridItems.push({ emoji: d, isTarget: false });
+            }
+            gridItems.sort(() => Math.random() - 0.5);
+
+            return {
+                type: 'catch',
+                target,
+                targetCount,
+                items: gridItems
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 6. NAVIGASI & PAPARAN ANTARA MUKA (UI RENDERERS)
+         * ============================================================================
+         */
+        function navigateTo(viewName) {
+            AudioEngine.click();
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            if (viewName === 'map') renderLevelsMap();
+            if (viewName === 'progress') renderProgressScreen();
+        }
+
+        function changeLanguage(lang) {
+            GameState.lang = lang;
+            saveState();
+            applyTranslations();
+
+            // Kemas kini skrin aktif jika perlu
+            if (!document.getElementById('view-map').classList.contains('hidden')) renderLevelsMap();
+            if (!document.getElementById('view-progress').classList.contains('hidden')) renderProgressScreen();
+            if (!document.getElementById('view-game').classList.contains('hidden')) renderCurrentTask();
+        }
+
+        function applyTranslations() {
+            const dict = I18N[GameState.lang] || I18N.ms;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+        }
+
+        function getTopicLabel(topicKey) {
+            const map = {
+                math: 'topicMath',
+                lang: 'topicLang',
+                science: 'topicScience',
+                animals: 'topicAnimals',
+                history: 'topicHistory',
+                gk: 'topicGK'
+            };
+            const dict = I18N[GameState.lang] || I18N.ms;
+            return dict[map[topicKey]] || topicKey;
+        }
+
+        function getTopicEmoji(topicKey) {
+            const map = { math: '🔢', lang: '🔤', science: '🔬', animals: '🐼', history: '🏰', gk: '🌍' };
+            return map[topicKey] || '⭐';
+        }
+
+        // Jana Peta 50 Tahap
+        function renderLevelsMap() {
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = '';
+
+            const stats = getStatsSummary();
+            document.getElementById('map-progress-text').textContent = `${stats.completedLevels} / 50`;
+
+            for (let i = 1; i <= 50; i++) {
+                const cfg = getLevelConfig(i);
+                const isUnlocked = i <= GameState.unlockedLevel;
+                const stars = GameState.levelStars[i] || 0;
+                const isCurrent = i === GameState.unlockedLevel;
+
+                const btn = document.createElement('button');
+                btn.disabled = !isUnlocked;
+
+                let bgClass = 'bg-slate-200 text-slate-400 border-slate-300';
+                if (isUnlocked) {
+                    if (i <= 15) bgClass = 'bg-gradient-to-b from-emerald-400 to-green-500 text-white border-green-700';
+                    else if (i <= 35) bgClass = 'bg-gradient-to-b from-amber-400 to-orange-500 text-white border-orange-700';
+                    else bgClass = 'bg-gradient-to-b from-rose-400 to-pink-600 text-white border-pink-800';
+                }
+
+                btn.className = `relative aspect-square rounded-2xl border-b-4 flex flex-col items-center justify-center p-1 btn-3d ${bgClass} ${isCurrent ? 'level-current ring-4 ring-yellow-300' : ''}`;
+
+                if (isUnlocked) {
+                    btn.onclick = () => startLevelMode(i);
+                    const starStr = stars > 0 ? '⭐'.repeat(stars) : '☆☆☆';
+                    btn.innerHTML = `
+                        <span class="text-[10px] opacity-90 leading-none">${getTopicEmoji(cfg.topic)}</span>
+                        <span class="text-base sm:text-xl font-bold leading-tight">${i}</span>
+                        <span class="text-[9px] sm:text-[10px] tracking-tighter leading-none mt-0.5">${starStr}</span>
+                    `;
+                } else {
+                    btn.innerHTML = `
+                        <span class="text-lg">🔒</span>
+                        <span class="text-xs font-bold">${i}</span>
+                    `;
+                }
+
+                grid.appendChild(btn);
+            }
+        }
+
+        // Paparkan Skrin Pencapaian & Lencana
+        function renderProgressScreen() {
+            const stats = getStatsSummary();
+            document.getElementById('stat-total-stars').textContent = `${stats.totalStars} / 150`;
+            document.getElementById('stat-levels-done').textContent = `${stats.completedLevels} / 50`;
+            document.getElementById('stat-total-score').textContent = stats.score;
+
+            // Semak lencana yang layak dibuka
+            BADGES_DATA.forEach(b => {
+                if (b.check(stats) && !GameState.unlockedBadges.includes(b.id)) {
+                    GameState.unlockedBadges.push(b.id);
+                }
+            });
+            saveState();
+
+            document.getElementById('stat-badges-count').textContent = `${GameState.unlockedBadges.length} / ${BADGES_DATA.length}`;
+
+            // Papar perkembangan mengikut subjek
+            const subjGrid = document.getElementById('subject-progress-grid');
+            if (subjGrid) {
+                subjGrid.innerHTML = '';
+                TOPICS_LIST.forEach(t => {
+                    const count = (GameState.topicCorrect && GameState.topicCorrect[t]) || 0;
+                    const pct = Math.min(100, Math.round((count / 25) * 100));
+                    const item = document.createElement('div');
+                    item.className = 'bg-slate-50 border-2 border-slate-200 p-3 rounded-2xl';
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between text-sm font-bold text-slate-700 mb-1.5">
+                            <span>${getTopicEmoji(t)} ${getTopicLabel(t)}</span>
+                            <span class="text-sky-600">${count} ⭐</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    `;
+                    subjGrid.appendChild(item);
+                });
+            }
+
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = '';
+            const lang = GameState.lang;
+
+            BADGES_DATA.forEach(b => {
+                const unlocked = GameState.unlockedBadges.includes(b.id);
+                const card = document.createElement('div');
+                card.className = `p-3 sm:p-4 rounded-2xl border-2 text-center transition ${unlocked ? 'bg-amber-50 border-amber-400 shadow-md' : 'bg-slate-100 border-slate-200 opacity-55 grayscale'}`;
+                card.innerHTML = `
+                    <div class="text-4xl mb-1">${unlocked ? b.icon : '🔒'}</div>
+                    <div class="font-bold text-sm text-slate-800">${b.name[lang] || b.name.ms}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">${b.desc[lang] || b.desc.ms}</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function showResetConfirm() {
+            document.getElementById('btn-reset-prompt').classList.add('hidden');
+            document.getElementById('reset-confirm-box').classList.remove('hidden');
+        }
+
+        function hideResetConfirm() {
+            document.getElementById('btn-reset-prompt').classList.remove('hidden');
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+        }
+
+        function executeResetProgress() {
+            GameState.unlockedLevel = 1;
+            GameState.levelStars = {};
+            GameState.topicCorrect = { math: 0, lang: 0, science: 0, animals: 0, history: 0, gk: 0 };
+            GameState.score = 0;
+            GameState.unlockedBadges = [];
+            saveState();
+            hideResetConfirm();
+            renderProgressScreen();
+            AudioEngine.click();
+        }
+
+        /**
+         * ============================================================================
+         * 7. ENJIN GAMEPLAY INTERAKTIF (4 JENIS MINI-GAME)
+         * ============================================================================
+         */
+        function startLevelMode(levelNum) {
+            AudioEngine.click();
+            const cfg = getLevelConfig(levelNum);
+            ActiveSession = {
+                mode: 'level',
+                levelNum: levelNum,
+                topic: cfg.topic,
+                questions: generateTasksForSession(cfg.topic, cfg.difficulty, cfg.questionCount, levelNum),
+                currentIndex: 0,
+                hearts: 3,
+                mistakes: 0,
+                isProcessing: false
+            };
+            launchGameView();
+        }
+
+        function startTopicMode(topicKey) {
+            AudioEngine.click();
+            ActiveSession = {
+                mode: 'topic',
+                levelNum: 0,
+                topic: topicKey,
+                questions: generateTasksForSession(topicKey, 2, 5, Math.floor(Math.random() * 10) + 1),
+                currentIndex: 0,
+                hearts: 3,
+                mistakes: 0,
+                isProcessing: false
+            };
+            launchGameView();
+        }
+
+        function launchGameView() {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-game').classList.remove('hidden');
+
+            document.getElementById('game-badge-topic').textContent = `${getTopicEmoji(ActiveSession.topic)} ${getTopicLabel(ActiveSession.topic)}`;
+            document.getElementById('game-badge-level').textContent = ActiveSession.mode === 'level'
+                ? `Level ${ActiveSession.levelNum}`
+                : `⭐ Latihan / Practice`;
+
+            updateHeartsUI();
+            renderCurrentTask();
+        }
+
+        function exitGame() {
+            if (ActiveSession.mode === 'level') navigateTo('map');
+            else navigateTo('topics');
+        }
+
+        function updateHeartsUI() {
+            const heartsEl = document.getElementById('game-hearts');
+            heartsEl.textContent = '❤️'.repeat(Math.max(0, ActiveSession.hearts)) + '🤍'.repeat(Math.max(0, 3 - ActiveSession.hearts));
+        }
+
+        function speakCurrentQuestion() {
+            const text = document.getElementById('game-question-text').textContent;
+            speakText(text);
+        }
+
+        function renderCurrentTask() {
+            ActiveSession.isProcessing = false;
+            const feedbackEl = document.getElementById('game-feedback');
+            feedbackEl.classList.add('hidden');
+
+            const total = ActiveSession.questions.length;
+            const idx = ActiveSession.currentIndex;
+            const pct = Math.round((idx / total) * 100);
+            document.getElementById('game-progress-bar').style.width = `${pct}%`;
+
+            const task = ActiveSession.questions[idx];
+            const area = document.getElementById('game-interactive-area');
+            const qText = document.getElementById('game-question-text');
+            const typeLabel = document.getElementById('game-type-label');
+            const dict = I18N[GameState.lang] || I18N.ms;
+
+            area.innerHTML = '';
+
+            if (task.type === 'quiz') {
+                typeLabel.textContent = task.data.isRiddle ? dict.typeRiddle : dict.typeQuiz;
+                renderQuizTask(task.data, qText, area);
+            } else if (task.type === 'match') {
+                typeLabel.textContent = dict.typeMatch;
+                renderMatchTask(task, qText, area);
+            } else if (task.type === 'drag') {
+                typeLabel.textContent = dict.typeDrag;
+                renderDragDropTask(task, qText, area);
+            } else if (task.type === 'order') {
+                typeLabel.textContent = dict.typeOrder;
+                renderOrderTask(task, qText, area);
+            } else if (task.type === 'catch') {
+                typeLabel.textContent = dict.typeCatch;
+                renderCatchTask(task, qText, area);
+            }
+        }
+
+        // --- RENDERER 1: KUIZ PILIHAN BERGANDA ---
+        function renderQuizTask(qData, qTextEl, container) {
+            const lang = GameState.lang;
+            qTextEl.textContent = qData.q[lang] || qData.q.ms;
+
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4';
+
+            // Sediakan pilihan bersama indeks asal untuk semakan tepat
+            let optionsList = qData.options.map((opt, idx) => {
+                const label = typeof opt === 'string' ? opt : (opt[lang] || opt.ms);
+                const isCorrect = typeof qData.ansIndex === 'number'
+                    ? idx === qData.ansIndex
+                    : label === qData.ans;
+                return { label, isCorrect };
+            });
+
+            // Kocok susunan pilihan jawapan
+            optionsList.sort(() => Math.random() - 0.5);
+
+            const colors = [
+                'bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-900',
+                'bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-900',
+                'bg-purple-100 hover:bg-purple-200 border-purple-400 text-purple-900',
+                'bg-emerald-100 hover:bg-emerald-200 border-emerald-400 text-emerald-900'
+            ];
+
+            optionsList.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `${colors[idx % colors.length]} border-b-4 font-bold text-lg sm:text-xl p-4 sm:p-5 rounded-2xl btn-3d text-center transition`;
+                btn.textContent = item.label;
+                btn.onclick = () => {
+                    if (ActiveSession.isProcessing) return;
+                    if (item.isCorrect) {
+                        btn.classList.add('!bg-green-400', '!text-white', '!border-green-600');
+                        handleTaskSuccess();
+                    } else {
+                        btn.classList.add('animate-shake', '!bg-rose-400', '!text-white', '!border-rose-600');
+                        handleTaskMistake();
+                    }
+                };
+                grid.appendChild(btn);
+            });
+
+            container.appendChild(grid);
+        }
+
+        // --- RENDERER 2: PADANAN GAMBAR & PERKATAAN (MATCHING GAME) ---
+        function renderMatchTask(task, qTextEl, container) {
+            const lang = GameState.lang;
+            const dict = I18N[lang] || I18N.ms;
+            qTextEl.textContent = dict.matchInstruction;
+
+            let cards = [];
+            task.pairs.forEach((p, idx) => {
+                cards.push({ pairId: idx, content: p.emoji, isEmoji: true });
+                cards.push({ pairId: idx, content: p.word[lang] || p.word.ms, isEmoji: false });
+            });
+            cards.sort(() => Math.random() - 0.5);
+
+            let selectedCard = null;
+            let matchedCount = 0;
+
+            const grid = document.createElement('div');
+            grid.className = `grid ${cards.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'} gap-3`;
+
+            cards.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = `card-flip bg-indigo-50 hover:bg-indigo-100 border-2 border-b-4 border-indigo-300 rounded-2xl p-4 sm:p-5 font-bold ${c.isEmoji ? 'text-4xl sm:text-5xl' : 'text-base sm:text-lg text-indigo-900'} btn-3d flex items-center justify-center min-h-[84px]`;
+                btn.textContent = c.content;
+
+                btn.onclick = () => {
+                    if (ActiveSession.isProcessing || btn.classList.contains('card-matched') || selectedCard?.btn === btn) return;
+                    AudioEngine.click();
+
+                    if (!selectedCard) {
+                        selectedCard = { btn, data: c };
+                        btn.classList.add('card-selected');
+                    } else {
+                        if (selectedCard.data.pairId === c.pairId && selectedCard.data.isEmoji !== c.isEmoji) {
+                            // Padanan Berjaya!
+                            btn.classList.add('card-matched');
+                            selectedCard.btn.classList.remove('card-selected');
+                            selectedCard.btn.classList.add('card-matched');
+                            selectedCard = null;
+                            matchedCount++;
+                            AudioEngine.playTone(660, 'sine', 0.12);
+
+                            if (matchedCount === task.pairs.length) {
+                                handleTaskSuccess();
+                            }
+                        } else {
+                            // Salah Padan
+                            const prevBtn = selectedCard.btn;
+                            btn.classList.add('animate-shake', '!bg-rose-200');
+                            prevBtn.classList.add('animate-shake', '!bg-rose-200');
+                            selectedCard = null;
+                            setTimeout(() => {
+                                btn.classList.remove('animate-shake', '!bg-rose-200');
+                                prevBtn.classList.remove('animate-shake', '!bg-rose-200', 'card-selected');
+                            }, 450);
+                        }
+                    }
+                };
+                grid.appendChild(btn);
+            });
+
+            container.appendChild(grid);
+        }
+
+        // --- RENDERER 2B: SERET & LEPAS (DRAG & DROP + TAP FALLBACK UNTUK SENTUHAN MUDAH) ---
+        function renderDragDropTask(task, qTextEl, container) {
+            const lang = GameState.lang;
+            const dict = I18N[lang] || I18N.ms;
+            qTextEl.textContent = dict.dragInstruction;
+
+            let solvedCount = 0;
+            let selectedChip = null;
+
+            const draggables = task.pairs.map((p, idx) => ({ id: idx, emoji: p.emoji })).sort(() => Math.random() - 0.5);
+            const targets = task.pairs.map((p, idx) => ({ id: idx, word: p.word[lang] || p.word.ms, emoji: p.emoji })).sort(() => Math.random() - 0.5);
+
+            // Barisan Item Boleh Diseret (Emoji)
+            const dragRow = document.createElement('div');
+            dragRow.className = 'flex justify-center gap-4 mb-6';
+
+            draggables.forEach(item => {
+                const chip = document.createElement('div');
+                chip.draggable = true;
+                chip.dataset.id = item.id;
+                chip.className = 'draggable-chip w-20 h-20 sm:w-24 sm:h-24 bg-amber-200 border-4 border-amber-400 rounded-3xl flex items-center justify-center text-4xl sm:text-5xl shadow-md btn-3d';
+                chip.textContent = item.emoji;
+
+                // Sokongan Drag HTML5 Desktop
+                chip.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', String(item.id));
+                    selectedChip = chip;
+                });
+
+                // Sokongan Seretan Jari Sebenar pada Telefon Pintar / Tablet (Touch Drag)
+                chip.addEventListener('touchstart', (e) => {
+                    if (ActiveSession.isProcessing || chip.style.visibility === 'hidden') return;
+                    AudioEngine.click();
+                    document.querySelectorAll('.draggable-chip').forEach(el => el.classList.remove('ring-4', 'ring-sky-500'));
+                    chip.classList.add('ring-4', 'ring-sky-500', 'scale-110', 'z-20');
+                    selectedChip = chip;
+                }, { passive: true });
+
+                chip.addEventListener('touchmove', (e) => {
+                    if (!selectedChip || selectedChip !== chip) return;
+                    const touch = e.touches[0];
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    document.querySelectorAll('[data-drop-zone="true"]').forEach(z => z.classList.remove('drop-zone-active'));
+                    const dropZone = elemBelow ? elemBelow.closest('[data-drop-zone="true"]') : null;
+                    if (dropZone) dropZone.classList.add('drop-zone-active');
+                }, { passive: true });
+
+                chip.addEventListener('touchend', (e) => {
+                    chip.classList.remove('scale-110', 'z-20');
+                    document.querySelectorAll('[data-drop-zone="true"]').forEach(z => z.classList.remove('drop-zone-active'));
+                    if (!selectedChip || selectedChip !== chip) return;
+                    const touch = e.changedTouches[0];
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const dropZone = elemBelow ? elemBelow.closest('[data-drop-zone="true"]') : null;
+                    if (dropZone && dropZone._handleDrop) {
+                        dropZone._handleDrop(chip.dataset.id);
+                    }
+                });
+
+                // Sokongan Ketik-untuk-Pilih bagi telefon pintar / kanak-kanak kecil
+                chip.addEventListener('click', () => {
+                    if (ActiveSession.isProcessing || chip.style.visibility === 'hidden') return;
+                    AudioEngine.click();
+                    document.querySelectorAll('.draggable-chip').forEach(el => el.classList.remove('ring-4', 'ring-sky-500'));
+                    chip.classList.add('ring-4', 'ring-sky-500');
+                    selectedChip = chip;
+                });
+
+                dragRow.appendChild(chip);
+            });
+
+            // Barisan Zon Lepas (Kotak Perkataan)
+            const dropRow = document.createElement('div');
+            dropRow.className = `grid ${targets.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-3`;
+
+            targets.forEach(t => {
+                const zone = document.createElement('div');
+                zone.dataset.id = t.id;
+                zone.dataset.dropZone = 'true';
+                zone.className = 'bg-sky-50 border-4 border-dashed border-sky-300 rounded-2xl p-4 min-h-[100px] flex flex-col items-center justify-center text-center transition';
+                zone.innerHTML = `<span class="font-bold text-base sm:text-lg text-sky-900">${t.word}</span><span class="text-xs text-sky-500 mt-1">⬇️</span>`;
+
+                const handleDropMatch = (draggedId) => {
+                    if (ActiveSession.isProcessing || zone.dataset.solved === 'true') return;
+                    if (Number(draggedId) === t.id) {
+                        AudioEngine.playTone(680, 'triangle', 0.14);
+                        zone.dataset.solved = 'true';
+                        zone.classList.remove('border-dashed', 'bg-sky-50', 'border-sky-300');
+                        zone.classList.add('bg-green-100', 'border-green-500');
+                        zone.innerHTML = `<span class="text-3xl mb-1">${t.emoji}</span><span class="font-bold text-sm text-green-800">${t.word} ✅</span>`;
+
+                        const matchedChip = dragRow.querySelector(`[data-id="${draggedId}"]`);
+                        if (matchedChip) matchedChip.style.visibility = 'hidden';
+                        selectedChip = null;
+                        solvedCount++;
+
+                        if (solvedCount === task.pairs.length) {
+                            handleTaskSuccess();
+                        }
+                    } else {
+                        zone.classList.add('animate-shake', '!bg-rose-100', '!border-rose-400');
+                        setTimeout(() => zone.classList.remove('animate-shake', '!bg-rose-100', '!border-rose-400'), 400);
+                        handleTaskMistake();
+                    }
+                };
+                zone._handleDrop = handleDropMatch;
+
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drop-zone-active');
+                });
+                zone.addEventListener('dragleave', () => zone.classList.remove('drop-zone-active'));
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drop-zone-active');
+                    const id = e.dataTransfer.getData('text/plain');
+                    handleDropMatch(id);
+                });
+
+                // Ketik kotak selepas memilih emoji (untuk skrin sentuh mudah alih)
+                zone.addEventListener('click', () => {
+                    if (selectedChip && selectedChip.style.visibility !== 'hidden') {
+                        handleDropMatch(selectedChip.dataset.id);
+                    }
+                });
+
+                dropRow.appendChild(zone);
+            });
+
+            container.appendChild(dragRow);
+            container.appendChild(dropRow);
+        }
+
+        // --- RENDERER 3: SUSUN NOMBOR MENGIKUT URUTAN (ORDERING MINI-GAME) ---
+        function renderOrderTask(task, qTextEl, container) {
+            const dict = I18N[GameState.lang] || I18N.ms;
+            qTextEl.textContent = task.descending ? dict.orderInstructionDesc : dict.orderInstruction;
+
+            let expectedIndex = 0;
+
+            // Slot jawapan tersusun di atas
+            const slotsRow = document.createElement('div');
+            slotsRow.className = 'flex justify-center gap-2 sm:gap-3 mb-5';
+            const slotEls = task.sorted.map(() => {
+                const s = document.createElement('div');
+                s.className = 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50 flex items-center justify-center font-bold text-xl text-sky-700';
+                s.textContent = '?';
+                slotsRow.appendChild(s);
+                return s;
+            });
+
+            // Butang nombor rawak di bawah
+            const btnsRow = document.createElement('div');
+            btnsRow.className = 'flex flex-wrap justify-center gap-3';
+
+            task.numbers.forEach(num => {
+                const btn = document.createElement('button');
+                btn.className = 'w-14 h-14 sm:w-16 sm:h-16 bg-amber-300 hover:bg-amber-200 border-b-4 border-amber-500 text-amber-950 font-bold text-xl sm:text-2xl rounded-2xl btn-3d';
+                btn.textContent = num;
+
+                btn.onclick = () => {
+                    if (ActiveSession.isProcessing || btn.disabled) return;
+                    if (num === task.sorted[expectedIndex]) {
+                        AudioEngine.playTone(500 + expectedIndex * 80, 'triangle', 0.12);
+                        slotEls[expectedIndex].textContent = num;
+                        slotEls[expectedIndex].classList.remove('border-dashed', 'bg-sky-50');
+                        slotEls[expectedIndex].classList.add('bg-green-400', 'text-white', 'border-green-600');
+                        btn.disabled = true;
+                        btn.classList.add('opacity-30');
+                        expectedIndex++;
+
+                        if (expectedIndex === task.sorted.length) {
+                            handleTaskSuccess();
+                        }
+                    } else {
+                        btn.classList.add('animate-shake', '!bg-rose-400');
+                        setTimeout(() => btn.classList.remove('animate-shake', '!bg-rose-400'), 400);
+                        handleTaskMistake();
+                    }
+                };
+                btnsRow.appendChild(btn);
+            });
+
+            container.appendChild(slotsRow);
+            container.appendChild(btnsRow);
+        }
+
+        // --- RENDERER 4: MINI-GAME TANGKAP SASARAN (TAP TARGETS) ---
+        function renderCatchTask(task, qTextEl, container) {
+            const lang = GameState.lang;
+            const targetName = task.target.name[lang] || task.target.name.ms;
+            const prompts = {
+                ms: `Ketik semua ${task.targetCount} ${targetName} (${task.target.emoji})!`,
+                en: `Tap all ${task.targetCount} ${targetName} (${task.target.emoji})!`,
+                zh: `点击所有的 ${task.targetCount} 个${targetName} (${task.target.emoji})！`,
+                ta: `அனைத்து ${task.targetCount} ${targetName} (${task.target.emoji}) தட்டவும்!`
+            };
+            qTextEl.textContent = prompts[lang] || prompts.ms;
+
+            let caught = 0;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-4 gap-3';
+
+            task.items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'aspect-square bg-gradient-to-b from-sky-100 to-blue-200 border-b-4 border-blue-400 rounded-2xl text-4xl sm:text-5xl flex items-center justify-center btn-3d';
+                btn.textContent = item.emoji;
+
+                btn.onclick = () => {
+                    if (ActiveSession.isProcessing || btn.disabled) return;
+                    if (item.isTarget) {
+                        AudioEngine.playTone(700 + caught * 60, 'sine', 0.12);
+                        btn.disabled = true;
+                        btn.classList.add('!bg-green-400', '!border-green-600', 'scale-90');
+                        btn.textContent = '✅';
+                        caught++;
+                        if (caught === task.targetCount) {
+                            handleTaskSuccess();
+                        }
+                    } else {
+                        btn.classList.add('animate-shake', '!bg-rose-300');
+                        setTimeout(() => btn.classList.remove('animate-shake', '!bg-rose-300'), 400);
+                        handleTaskMistake();
+                    }
+                };
+                grid.appendChild(btn);
+            });
+
+            container.appendChild(grid);
+        }
+
+        // --- PENGENDALI JAWAPAN BETUL & SALAH ---
+        function handleTaskSuccess() {
+            ActiveSession.isProcessing = true;
+            AudioEngine.correct();
+
+            if (!GameState.topicCorrect) {
+                GameState.topicCorrect = { math: 0, lang: 0, science: 0, animals: 0, history: 0, gk: 0 };
+            }
+            GameState.topicCorrect[ActiveSession.topic] = (GameState.topicCorrect[ActiveSession.topic] || 0) + 1;
+            saveState();
+
+            const dict = I18N[GameState.lang] || I18N.ms;
+            const fb = document.getElementById('game-feedback');
+            fb.textContent = dict.feedbackCorrect;
+            fb.className = 'mt-4 p-3 rounded-2xl text-center font-bold text-lg bg-green-100 text-green-800 border-2 border-green-400 animate-pop';
+            fb.classList.remove('hidden');
+
+            document.getElementById('game-mascot').textContent = '🥳';
+
+            setTimeout(() => {
+                document.getElementById('game-mascot').textContent = '🦁';
+                ActiveSession.currentIndex++;
+                if (ActiveSession.currentIndex >= ActiveSession.questions.length) {
+                    document.getElementById('game-progress-bar').style.width = '100%';
+                    finishSession(true);
+                } else {
+                    renderCurrentTask();
+                }
+            }, 950);
+        }
+
+        function handleTaskMistake() {
+            AudioEngine.wrong();
+            ActiveSession.hearts--;
+            ActiveSession.mistakes++;
+            updateHeartsUI();
+
+            const dict = I18N[GameState.lang] || I18N.ms;
+            const fb = document.getElementById('game-feedback');
+            fb.textContent = dict.feedbackWrong;
+            fb.className = 'mt-4 p-3 rounded-2xl text-center font-bold text-base bg-rose-100 text-rose-800 border-2 border-rose-400 animate-pop';
+            fb.classList.remove('hidden');
+
+            document.getElementById('game-mascot').textContent = '😿';
+
+            if (ActiveSession.hearts <= 0) {
+                ActiveSession.isProcessing = true;
+                setTimeout(() => {
+                    document.getElementById('game-mascot').textContent = '🦁';
+                    finishSession(false);
+                }, 900);
+            } else {
+                setTimeout(() => {
+                    document.getElementById('game-mascot').textContent = '🦁';
+                }, 800);
+            }
+        }
+
+        // --- TAMAT TAHAP & PAPAR GANJARAN ---
+        function finishSession(isWin) {
+            const dict = I18N[GameState.lang] || I18N.ms;
+            const modal = document.getElementById('modal-result');
+            const emojiEl = document.getElementById('modal-emoji');
+            const titleEl = document.getElementById('modal-title');
+            const subEl = document.getElementById('modal-subtitle');
+            const starsEl = document.getElementById('modal-stars');
+            const pointsEl = document.getElementById('modal-points');
+            const nextBtn = document.getElementById('modal-btn-next');
+            const badgeBox = document.getElementById('modal-new-badge');
+
+            badgeBox.classList.add('hidden');
+
+            if (isWin) {
+                AudioEngine.win();
+                launchConfetti();
+
+                // Kira bintang berdasarkan baki nyawa
+                const earnedStars = ActiveSession.hearts === 3 ? 3 : (ActiveSession.hearts === 2 ? 2 : 1);
+                const earnedPoints = earnedStars * 50 + (ActiveSession.levelNum * 10);
+
+                emojiEl.textContent = '🏆';
+                titleEl.textContent = dict.winTitle;
+                subEl.textContent = dict.winSub;
+                starsEl.textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+                pointsEl.textContent = earnedPoints;
+
+                // Simpan kemajuan
+                GameState.score += earnedPoints;
+
+                if (ActiveSession.mode === 'level') {
+                    const lvl = ActiveSession.levelNum;
+                    const prevStars = GameState.levelStars[lvl] || 0;
+                    if (earnedStars > prevStars) {
+                        GameState.levelStars[lvl] = earnedStars;
+                    }
+                    if (lvl === GameState.unlockedLevel && lvl < 50) {
+                        GameState.unlockedLevel = lvl + 1;
+                    }
+                }
+
+                // Semak jika ada lencana baru dibuka
+                const prevBadgeCount = GameState.unlockedBadges.length;
+                const stats = getStatsSummary();
+                BADGES_DATA.forEach(b => {
+                    if (b.check(stats) && !GameState.unlockedBadges.includes(b.id)) {
+                        GameState.unlockedBadges.push(b.id);
+                    }
+                });
+                if (GameState.unlockedBadges.length > prevBadgeCount) {
+                    badgeBox.classList.remove('hidden');
+                }
+
+                saveState();
+
+                if (ActiveSession.mode === 'level' && ActiveSession.levelNum < 50) {
+                    nextBtn.classList.remove('hidden');
+                    nextBtn.innerHTML = `▶️ <span>${dict.btnNextLevel}</span>`;
+                    nextBtn.onclick = () => {
+                        modal.classList.add('hidden');
+                        startLevelMode(ActiveSession.levelNum + 1);
+                    };
+                } else if (ActiveSession.mode === 'topic') {
+                    nextBtn.classList.remove('hidden');
+                    nextBtn.innerHTML = `🔄 <span>${dict.btnRetry}</span>`;
+                    nextBtn.onclick = () => {
+                        modal.classList.add('hidden');
+                        startTopicMode(ActiveSession.topic);
+                    };
+                } else {
+                    nextBtn.classList.add('hidden');
+                }
+            } else {
+                emojiEl.textContent = '🦁';
+                titleEl.textContent = dict.loseTitle;
+                subEl.textContent = dict.loseSub;
+                starsEl.textContent = '☆☆☆';
+                pointsEl.textContent = '0';
+
+                nextBtn.classList.remove('hidden');
+                nextBtn.innerHTML = `🔄 <span>${dict.btnRetry}</span>`;
+                nextBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    if (ActiveSession.mode === 'level') startLevelMode(ActiveSession.levelNum);
+                    else startTopicMode(ActiveSession.topic);
+                };
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModalAndMap() {
+            document.getElementById('modal-result').classList.add('hidden');
+            if (ActiveSession.mode === 'level') navigateTo('map');
+            else navigateTo('topics');
+        }
+
+        /**
+         * ============================================================================
+         * 8. KESAN KONFETI RINGAN (KANVAS RESPONSIF)
+         * ============================================================================
+         */
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#f43f5e', '#fbbf24', '#34d399', '#38bdf8', '#a78bfa'];
+            const pieces = Array.from({ length: 75 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                r: Math.random() * 6 + 4,
+                c: colors[Math.floor(Math.random() * colors.length)],
+                vx: Math.random() * 4 - 2,
+                vy: Math.random() * 4 + 3
+            }));
+
+            let frame = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    ctx.fillStyle = p.c;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                frame++;
+                if (frame < 110) requestAnimationFrame(draw);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            draw();
+        }
+
+        // Permulaan Aplikasi
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTranslations();
+            updateHeaderUI();
+        });
+    </script>
+</body>
+</html>
